@@ -183,7 +183,17 @@ function _kbManageEdit(el, p) {
         panel(icon('document') + ' Article content',
           fr('Title *', inp('kbcms-f-title', 'text', 'Headline — clear and specific', a.title)) +
           fr('Summary / teaser', inp('kbcms-f-summary', 'text', 'One-sentence description shown in the news feed', a.summary)) +
-          fr('Body *', area('kbcms-f-body', 'Full article content…', a.body)) +
+          fr('Body *',
+            '<div style="border:1px solid var(--line-field);border-radius:12px;overflow:hidden;background:var(--surface);">' +
+              '<div style="display:flex;align-items:center;gap:4px;padding:6px 10px;border-bottom:1px solid var(--line-field);">' +
+                '<button type="button" class="kbcms-fmt-btn btn btn-secondary" style="height:28px;padding:0 10px;font-size:13px;font-weight:700;" data-fmt="bold" title="Bold — wraps selection in **...**"><b>B</b></button>' +
+                '<button type="button" class="kbcms-fmt-btn btn btn-secondary" style="height:28px;padding:0 10px;font-size:13px;" data-fmt="bullet" title="Bullet list — prefixes lines with -">&#8226; List</button>' +
+                '<button type="button" class="kbcms-fmt-btn btn btn-secondary" style="height:28px;padding:0 10px;font-size:13px;" data-fmt="numbered" title="Numbered list — prefixes lines with 1. 2. 3.">1. List</button>' +
+                '<span style="margin-left:6px;font-size:11px;color:var(--muted);">Select text, then tap a style</span>' +
+              '</div>' +
+              '<textarea id="kbcms-f-body" rows="8" placeholder="Full article content…" style="display:block;width:100%;box-sizing:border-box;border:0;outline:0;resize:vertical;padding:12px 16px;font-size:15px;line-height:1.6;color:var(--ink);background:transparent;">' + esc(a.body || '') + '</textarea>' +
+            '</div>'
+          ) +
           fr('Tags (comma-separated)', inp('kbcms-f-tags', 'text', 'e.g. hydraulics, safety, toyota', (a.tags || []).join(', ')))
         ) +
         panel(icon('document') + ' Attachments',
@@ -299,6 +309,38 @@ function _kbManageEdit(el, p) {
   el.addEventListener('click', function (e) {
     var rmBtn = e.target.closest('.kbcms-attach-remove');
     if (rmBtn) { rmBtn.closest('.kbcms-attach-row').remove(); }
+  });
+
+  /* body formatting toolbar */
+  el.addEventListener('click', function (e) {
+    var btn = e.target.closest('.kbcms-fmt-btn');
+    if (!btn) return;
+    var ta = el.querySelector('#kbcms-f-body');
+    if (!ta) return;
+    var fmt = btn.dataset.fmt;
+    var start = ta.selectionStart, end = ta.selectionEnd, val = ta.value;
+    var sel = val.slice(start, end);
+    if (fmt === 'bold') {
+      var inner = sel || 'bold text';
+      var rep = '**' + inner + '**';
+      ta.value = val.slice(0, start) + rep + val.slice(end);
+      ta.selectionStart = start + 2; ta.selectionEnd = start + 2 + inner.length;
+    } else {
+      var lineStart = val.lastIndexOf('\n', start - 1) + 1;
+      if (!sel) {
+        var prefix = fmt === 'bullet' ? '- ' : '1. ';
+        ta.value = val.slice(0, lineStart) + prefix + val.slice(lineStart);
+        ta.selectionStart = ta.selectionEnd = start + prefix.length;
+      } else {
+        var lines = sel.split('\n');
+        var rep2 = lines.map(function (l, i) {
+          return (fmt === 'bullet' ? '- ' : (i + 1) + '. ') + l;
+        }).join('\n');
+        ta.value = val.slice(0, start) + rep2 + val.slice(end);
+        ta.selectionStart = start; ta.selectionEnd = start + rep2.length;
+      }
+    }
+    ta.focus();
   });
 
   /* live banner preview */
