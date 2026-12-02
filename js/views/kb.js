@@ -186,19 +186,19 @@ function _kbManageEdit(el, p) {
           fr('Body *', area('kbcms-f-body', 'Full article content…', a.body)) +
           fr('Tags (comma-separated)', inp('kbcms-f-tags', 'text', 'e.g. hydraulics, safety, toyota', (a.tags || []).join(', ')))
         ) +
-        panel(icon('paperclip') + ' Attachments',
+        panel(icon('document') + ' Attachments',
           '<div id="kbcms-attach-list" style="display:flex;flex-direction:column;gap:6px;">' +
-            (a.attachments || []).map(function (f, i) {
-              var iicon = /\.(jpg|jpeg|png|gif|webp|svg)$/i.test(f) ? 'photo' : /\.(mp4|mov|avi|mkv|webm|m4v)$/i.test(f) ? 'video' : 'document';
+            (a.attachments || []).map(function (f) {
+              var iicon = /\.(jpg|jpeg|png|gif|webp|svg)$/i.test(f) ? 'picture' : /\.(mp4|mov|avi|mkv|webm|m4v)$/i.test(f) ? 'play' : 'document';
               return '<div class="kbcms-attach-row" style="display:flex;align-items:center;gap:10px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;font-size:13px;">' +
                 icon(iicon) + '<span class="kbcms-attach-name" style="flex:1;font-weight:500;">' + esc(f) + '</span>' +
-                '<button type="button" class="kbcms-attach-remove btn btn-secondary" style="height:28px;padding:0 8px;font-size:12px;" aria-label="Remove">' + icon('x-mark') + '</button>' +
+                '<button type="button" class="kbcms-attach-remove btn btn-secondary" style="height:28px;padding:0 8px;" aria-label="Remove">' + icon('cross-small') + '</button>' +
               '</div>';
             }).join('') +
           '</div>' +
           '<div style="display:flex;align-items:center;gap:10px;margin-top:8px;">' +
             '<input type="file" id="kbcms-file-input" style="display:none;" multiple accept="image/*,.pdf,video/*,.mp4,.mov,.avi,.mkv,.webm,.m4v"/>' +
-            '<button type="button" class="btn btn-secondary" id="kbcms-upload-btn">' + icon('arrow-up-tray') + 'Upload file</button>' +
+            '<button type="button" class="btn btn-secondary" id="kbcms-upload-btn">' + icon('download') + 'Upload file</button>' +
             '<span style="font-size:12px;color:var(--muted);">PDF, images, video</span>' +
           '</div>'
         ) +
@@ -279,13 +279,13 @@ function _kbManageEdit(el, p) {
       var rejected = [];
       Array.from(fileInput.files).forEach(function (f) {
         if (!allowed.test(f.type)) { rejected.push(f.name); return; }
-        var iicon = f.type.startsWith('image/') ? 'photo' : f.type.startsWith('video/') ? 'video' : 'document';
+        var iicon = f.type.startsWith('image/') ? 'picture' : f.type.startsWith('video/') ? 'play' : 'document';
         var row = document.createElement('div');
         row.className = 'kbcms-attach-row';
         row.style.cssText = 'display:flex;align-items:center;gap:10px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;font-size:13px;';
         row.innerHTML = icon(iicon) +
           '<span class="kbcms-attach-name" style="flex:1;font-weight:500;">' + SE.esc(f.name) + '</span>' +
-          '<button type="button" class="kbcms-attach-remove btn btn-secondary" style="height:28px;padding:0 8px;font-size:12px;" aria-label="Remove">' + icon('x-mark') + '</button>';
+          '<button type="button" class="kbcms-attach-remove btn btn-secondary" style="height:28px;padding:0 8px;" aria-label="Remove">' + icon('cross-small') + '</button>';
         list.appendChild(row);
       });
       fileInput.value = '';
