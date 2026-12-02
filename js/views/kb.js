@@ -203,8 +203,8 @@ function _kbManageEdit(el, p) {
           '</div>'
         ) +
       '</div>' +
-      /* right column */
-      '<div>' +
+      /* right column — sticky sidebar */
+      '<div style="position:sticky;top:32px;max-height:calc(100vh - 64px);overflow-y:auto;">' +
         panel(icon('info') + ' Classification',
           fr('Type', sel('kbcms-f-type',
             Object.keys(cms.TYPES).map(function (v) {
