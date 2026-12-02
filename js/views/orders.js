@@ -11,7 +11,7 @@ SE.views.orders = function (el, p) {
   var D = SE.data, UI = SE.ui, esc = SE.esc, money = SE.money, icon = SE.icon;
   var F = { All: null, Open: ['Recorded', 'Submitted', 'Requested', 'Backordered', 'Shipped'], Shipped: ['Shipped'], Delivered: ['Delivered'], Backordered: ['Backordered'], Cancelled: ['Cancelled'] };
   var S = SE.state.search || (SE.state.search = {});
-  var mem = S.orders || (S.orders = { q: '', filter: 'All', recent: [] });
+  var mem = S.orders || (S.orders = { q: '', filter: 'All' });
   var fromUrl = p.filter != null || p.q != null;
   var filter = F.hasOwnProperty(p.filter) ? p.filter : fromUrl ? 'All' : (F.hasOwnProperty(mem.filter) ? mem.filter : 'All');
   var q = p.q != null ? p.q : fromUrl ? '' : (mem.q || '');
@@ -40,14 +40,6 @@ SE.views.orders = function (el, p) {
   function inFilter(o, f) { return !F[f] || F[f].indexOf(o.status) >= 0; }
   function rows(f) { return SE.orders().filter(function (o) { return inFilter(o, f) && found(o); }); }
   function seg() { return UI.seg('Filter orders', Object.keys(F).map(function (k) { return [k, k, rows(k).length]; }), filter); }
-  function recents() {
-    if (q.trim()) return '';
-    var seen = {}, list = (mem.recent || []).concat(D.recentSearches.orders || []).filter(function (r) { var k = r.toLowerCase(); if (seen[k]) return false; seen[k] = 1; return true; }).slice(0, 5);
-    if (!list.length) return '';
-    return '<div class="sx-recent"><span class="sx-recent-l">' + icon('time-past') + 'Recent order searches</span>' + list.map(function (r) {
-      return '<button type="button" class="sx-chip" data-recent="' + esc(r) + '">' + esc(r) + '</button>';
-    }).join('') + '</div>';
-  }
   function table() {
     var r = rows(filter);
     if (!r.length) {
@@ -77,7 +69,6 @@ SE.views.orders = function (el, p) {
         '<div class="search page-search" role="search"><label class="sr-only" for="oh-q">Search orders</label>' + icon('search') + '<input type="text" id="oh-q" value="' + esc(q) + '" placeholder="Search by PO, part or supplier" autocomplete="off" spellcheck="false" enterkeyhint="search">' + '<button type="button" class="sx-x" data-qx aria-label="Clear search"' + (q ? '' : ' hidden') + '>' + icon('cross-small') + '</button></div>' +
         '<div class="oh-bar" id="oh-seg">' + seg() + '</div>' +
       '</div>' +
-      '<div id="oh-recent">' + recents() + '</div>' +
       '<div id="oh-table">' + table() + '</div></section>' });
   var input = el.querySelector('#oh-q'), timer;
   function save() { mem.q = q; mem.filter = filter; SE.save(); }
@@ -87,24 +78,16 @@ SE.views.orders = function (el, p) {
   }
   function render() {
     el.querySelector('#oh-seg').innerHTML = seg();
-    el.querySelector('#oh-recent').innerHTML = recents();
     el.querySelector('#oh-table').innerHTML = table();
     el.querySelector('[data-qx]').hidden = !q;
     save(); sync();
   }
-  function remember() {
-    var v = q.trim();
-    if (v.length < 2) return;
-    mem.recent = [v].concat((mem.recent || []).filter(function (r) { return r.toLowerCase() !== v.toLowerCase(); })).slice(0, 5);
-    SE.save();
-  }
   input.addEventListener('keydown', function (e) {
-    if (e.key === 'Enter') { e.preventDefault(); q = input.value; render(); remember(); }
+    if (e.key === 'Enter') { e.preventDefault(); q = input.value; render(); }
     if (e.key === 'Escape' && q) { e.stopPropagation(); q = ''; input.value = ''; render(); }
   });
   var searchIcon = el.querySelector('.sx-bar .search .i');
-  if (searchIcon) searchIcon.addEventListener('click', function () { q = input.value; render(); remember(); });
-  input.addEventListener('blur', remember);
+  if (searchIcon) searchIcon.addEventListener('click', function () { q = input.value; render(); });
   el.addEventListener('click', function (e) {
     var t = e.target.closest('button');
     if (!t) return;
@@ -112,7 +95,6 @@ SE.views.orders = function (el, p) {
     if (!t.closest('.oh')) return;
     if (t.dataset.seg) { filter = t.dataset.seg; render(); return; }
     if (t.hasAttribute('data-qx')) { q = ''; input.value = ''; render(); input.focus(); return; }
-    if (t.dataset.recent) { q = t.dataset.recent; input.value = q; render(); remember(); }
   });
   return function () { clearTimeout(timer); s.cleanup(); };
 };

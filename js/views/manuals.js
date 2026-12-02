@@ -17,7 +17,7 @@ SE.views.manuals = function (el, p) {
   var LANG = { en: 'English', es: 'Spanish' };
   var FORMAT = { text: 'Text', scan: 'Scanned', mixed: 'Mixed' };
   var S = SE.state.search || (SE.state.search = {});
-  var mem = S.manuals || (S.manuals = { q: '', m: 'all', type: null, lang: 'any', recent: [] });
+  var mem = S.manuals || (S.manuals = { q: '', m: 'all', type: null, lang: 'any' });
   var fromUrl = p.m != null || p.type != null || p.lang != null || p.q != null;
   var m = D.machines[p.m] ? p.m : fromUrl ? 'all' : (mem.m || 'all');
   var type = TYPES.indexOf(p.type) >= 0 ? p.type : fromUrl ? null : mem.type;
@@ -95,14 +95,6 @@ SE.views.manuals = function (el, p) {
       '<div class="mw-acts"><a class="btn btn-primary" href="' + open + '">' + icon('eye') + 'Open</a>' +
       '<a class="btn btn-card" href="manuals/' + d.id + '.pdf" download="' + d.id + '.pdf">' + icon('download') + 'Download</a></div></li>';
   }
-  function recents() {
-    if (q.trim()) return '';
-    var seen = {}, list = (mem.recent || []).concat(D.recentSearches.manuals || []).filter(function (r) { var k = r.toLowerCase(); if (seen[k]) return false; seen[k] = 1; return true; }).slice(0, 5);
-    if (!list.length) return '';
-    return '<div class="sx-recent"><span class="sx-recent-l">' + icon('time-past') + 'Recent manual searches</span>' + list.map(function (r) {
-      return '<button type="button" class="sx-chip" data-recent="' + esc(r) + '">' + esc(r) + '</button>';
-    }).join('') + '</div>';
-  }
   function list() {
     var items = pick();
     if (!items.length) return SE.ui.empty({ icon: 'document', tone: 'neutral', title: q.trim() ? 'No manuals match "' + q.trim() + '"' : 'No documents match',
@@ -119,7 +111,6 @@ SE.views.manuals = function (el, p) {
         '<div class="flt-sel" id="mw-type-wrap">' + typeSel() + '</div>' +
         '<div class="flt-sel" id="mw-lang-wrap">' + langSel() + '</div>' +
       '</div>' +
-      '<div id="mw-recent">' + recents() + '</div>' +
       '<div id="mw-list">' + list() + '</div></section>',
   });
   function save() { mem.q = q; mem.m = m; mem.type = type; mem.lang = lang; SE.save(); }
@@ -131,25 +122,17 @@ SE.views.manuals = function (el, p) {
     el.querySelector('#mw-m-sel').value = m;
     el.querySelector('#mw-type-sel').innerHTML = typeOpts();
     el.querySelector('#mw-lang-sel').value = lang;
-    el.querySelector('#mw-recent').innerHTML = recents();
     el.querySelector('#mw-list').innerHTML = list();
     el.querySelector('[data-qx]').hidden = !q;
     save(); sync();
   }
-  function remember() {
-    var v = q.trim();
-    if (v.length < 2) return;
-    mem.recent = [v].concat((mem.recent || []).filter(function (r) { return r.toLowerCase() !== v.toLowerCase(); })).slice(0, 5);
-    SE.save();
-  }
   var input = el.querySelector('#mw-q');
   input.addEventListener('keydown', function (e) {
-    if (e.key === 'Enter') { e.preventDefault(); q = input.value; render(); remember(); }
+    if (e.key === 'Enter') { e.preventDefault(); q = input.value; render(); }
     if (e.key === 'Escape' && q) { e.stopPropagation(); q = ''; input.value = ''; render(); }
   });
   var searchIcon = el.querySelector('.sx-bar .search .i');
-  if (searchIcon) searchIcon.addEventListener('click', function () { q = input.value; render(); remember(); });
-  input.addEventListener('blur', remember);
+  if (searchIcon) searchIcon.addEventListener('click', function () { q = input.value; render(); });
   el.querySelector('#mw-m-sel').addEventListener('change', function (e) {
     m = e.target.value;
     if (type && !base().some(function (h) { return h.doc.type === type; })) type = null;
@@ -162,11 +145,9 @@ SE.views.manuals = function (el, p) {
     render();
   });
   el.addEventListener('click', function (e) {
-    if (e.target.closest('.mw-grid a') && q.trim()) remember();
     var t = e.target.closest('button');
     if (!t || !t.closest('.mw')) return;
     if (t.hasAttribute('data-qx')) { q = ''; input.value = ''; render(); input.focus(); return; }
-    if (t.dataset.recent) { q = t.dataset.recent; input.value = q; render(); remember(); return; }
     if (t.hasAttribute('data-clear')) { m = 'all'; type = null; lang = 'any'; q = ''; input.value = ''; render(); }
   });
   return function () { clearTimeout(timer); s.cleanup(); };
