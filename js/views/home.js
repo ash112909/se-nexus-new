@@ -121,7 +121,7 @@ SE.views.home = function (el, p) {
         '<ul class="qtiles" id="qtiles"></ul>' +
       '</section>' +
       '<section class="sec lay-8 ops-sec" aria-labelledby="h-ops">' +
-        '<div class="sec-head"><h2 id="h-ops">Recent orders &amp; approvals</h2><a class="sec-action" href="#/orders">View all' + icon('arrow-small-right') + '</a></div>' +
+        '<div class="sec-head"><h2 id="h-ops">Recent orders &amp; work orders</h2><a class="sec-action" href="#/orders">View all' + icon('arrow-small-right') + '</a></div>' +
         '<div id="ops-host"></div>' +
       '</section>' +
       '<section class="sec lay-4 net-sec" aria-labelledby="h-net">' + supplierNet() + '</section>' +
@@ -133,15 +133,15 @@ SE.views.home = function (el, p) {
   headEl.innerHTML = headEl.innerHTML.replace('__TOOLS__', SE.tools());
   if (SE.searchBox) { var f = headEl.querySelector('[data-search]'); if (f) SE.searchBox(f); }
 
-  // ---------- recent orders & approvals table
+  // ---------- recent orders & work orders table (combined PO + WO feed)
   var stopOrders = null;
-  var OPS_HEAD = '<li class="ops-head" aria-hidden="true"><span>PO</span><span>Supplier</span><span>Placed</span><span>Status</span><span>Total</span><span></span></li>';
-  function opsRow(o) {
+  var OPS_HEAD = '<li class="ops-head" aria-hidden="true"><span>Order</span><span>Description</span><span>Date</span><span>Status</span><span>Detail</span><span></span></li>';
+  function poRow(o) {
     var appr = D.approvals.find(function (a) { return a.wo === o.wo; });
     var waiting = appr && !SE.state.approved[appr.order] && !SE.state.returned[appr.order];
     var isCharge = o.kind !== 'transfer' && o.kind !== 'pick' && o.kind !== 'local-pick';
     return '<li class="ops-row">' +
-      '<span class="ops-id"><a class="wo-link" href="#/order?po=' + esc(o.po) + '">' + esc(o.po) + '</a>' + (o.isNew ? ' <span class="oh-new">New</span>' : '') + '</span>' +
+      '<span class="ops-id">' + SE.chip('PO', 'info') + ' <a class="wo-link" href="#/order?po=' + esc(o.po) + '">' + esc(o.po) + '</a>' + (o.isNew ? ' <span class="oh-new">New</span>' : '') + '</span>' +
       '<span class="ops-issue-cell"><span class="ops-issue">' + esc(o.supplier) + '</span>' + (o.wo ? '<span class="ops-asset-sub">WO #' + esc(o.wo) + '</span>' : '') + '</span>' +
       '<span class="ops-due">' + esc(o.placed) + '</span>' +
       '<span class="ops-status">' + (waiting ? SE.chip('Needs approval', 'warning') : SE.chip(o.status)) + '</span>' +
@@ -149,13 +149,33 @@ SE.views.home = function (el, p) {
       '<span class="ops-act">' + (waiting ? '<button class="btn btn-primary btn-sm" type="button" data-approve="' + esc(appr.order) + '">Approve</button>' : '') + '</span>' +
     '</li>';
   }
+  function woRow(w) {
+    var priDetail = w.priority === 'High' ? SE.chip('High', 'danger') : w.priority === 'Medium' ? SE.chip('Medium', 'warning') : '—';
+    return '<li class="ops-row">' +
+      '<span class="ops-id">' + SE.chip('WO', 'neutral') + ' <a class="wo-link" href="#/work-order?id=' + esc(w.id) + '">#' + esc(w.id) + '</a></span>' +
+      '<span class="ops-issue-cell"><span class="ops-issue">' + esc(w.machine) + '</span><span class="ops-asset-sub">' + esc(w.equip) + '</span></span>' +
+      '<span class="ops-due">' + esc(w.opened) + '</span>' +
+      '<span class="ops-status">' + SE.chip(w.status) + '</span>' +
+      '<span class="ops-who">' + priDetail + '</span>' +
+      '<span class="ops-act"></span>' +
+    '</li>';
+  }
   function renderOps() {
     var host = el.querySelector('#ops-host');
     if (stopOrders) { stopOrders(); stopOrders = null; }
-    var orders = SE.orders().slice(0, 5);
-    host.innerHTML = orders.length
-      ? '<ul class="ops-list ops-orders">' + OPS_HEAD + orders.map(opsRow).join('') + '</ul>'
-      : '<p class="empty">No recent orders.</p>';
+    function parseD(s) { return new Date(s); }
+    var poItems = SE.orders().map(function (o) { return { type: 'po', item: o, date: parseD(o.placed) }; });
+    var woItems = active().map(function (w) { return { type: 'wo', item: w, date: parseD(w.opened) }; });
+    var combined = poItems.concat(woItems).sort(function (a, b) {
+      var aWait = a.type === 'po' && D.approvals.some(function (ap) { return ap.wo === a.item.wo && !SE.state.approved[ap.order] && !SE.state.returned[ap.order]; });
+      var bWait = b.type === 'po' && D.approvals.some(function (ap) { return ap.wo === b.item.wo && !SE.state.approved[ap.order] && !SE.state.returned[ap.order]; });
+      if (aWait && !bWait) return -1;
+      if (!aWait && bWait) return 1;
+      return b.date - a.date;
+    }).slice(0, 5);
+    host.innerHTML = combined.length
+      ? '<ul class="ops-list ops-orders">' + OPS_HEAD + combined.map(function (x) { return x.type === 'po' ? poRow(x.item) : woRow(x.item); }).join('') + '</ul>'
+      : '<p class="empty">No recent activity.</p>';
   }
   function renderOrders() { renderOps(); }
 
