@@ -142,12 +142,13 @@ SE.views.manuals = function (el, p) {
     mem.recent = [v].concat((mem.recent || []).filter(function (r) { return r.toLowerCase() !== v.toLowerCase(); })).slice(0, 5);
     SE.save();
   }
-  var input = el.querySelector('#mw-q'), timer;
-  input.addEventListener('input', function () { q = input.value; clearTimeout(timer); timer = setTimeout(render, 120); });
+  var input = el.querySelector('#mw-q');
   input.addEventListener('keydown', function (e) {
-    if (e.key === 'Enter') { e.preventDefault(); clearTimeout(timer); q = input.value; render(); remember(); }
+    if (e.key === 'Enter') { e.preventDefault(); q = input.value; render(); remember(); }
     if (e.key === 'Escape' && q) { e.stopPropagation(); q = ''; input.value = ''; render(); }
   });
+  var searchIcon = el.querySelector('.sx-bar .search .i');
+  if (searchIcon) searchIcon.addEventListener('click', function () { q = input.value; render(); remember(); });
   input.addEventListener('blur', remember);
   el.querySelector('#mw-m-sel').addEventListener('change', function (e) {
     m = e.target.value;

@@ -381,8 +381,8 @@ SE.views['company-catalog'] = function (el, p) {
 
     var inp = el.querySelector('.ecat-filter-input');
     if (inp) {
-      inp.addEventListener('input', function () {
-        var q = this.value.trim().toLowerCase();
+      function runFilter() {
+        var q = inp.value.trim().toLowerCase();
         var cards = el.querySelectorAll('#cc-full-grid .ecat-part-card');
         var visible = 0;
         cards.forEach(function (card) {
@@ -392,7 +392,10 @@ SE.views['company-catalog'] = function (el, p) {
         });
         var noRes = el.querySelector('.ecat-no-results');
         if (noRes) noRes.hidden = !q || visible > 0;
-      });
+      }
+      inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); runFilter(); } });
+      var ccatIcon = inp.parentElement ? inp.parentElement.querySelector('.i') : null;
+      if (ccatIcon) ccatIcon.addEventListener('click', runFilter);
     }
 
     el.addEventListener('click', function (e) {
