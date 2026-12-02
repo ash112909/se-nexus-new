@@ -678,7 +678,7 @@ SE.views.kb = function (el, p) {
     var tone = x.isCms ? 'info' : (TONE[x.kind] || 'neutral');
     return '<li><a class="kb-row card" href="' + href + '">' +
       '<span class="kb-kind">' + SE.chip(x.kind, tone) + '<small>' + esc(x.meta) + '</small></span>' +
-      '<b>' + SE.hl(x.title, q) + '</b><span class="kb-sum">' + SE.hl(x.summary, q) + '</span>' + icon('angle-small-right', 'chev') + '</a></li>';
+      '<b>' + esc(x.title) + '</b><span class="kb-sum">' + esc(x.summary) + '</span>' + icon('angle-small-right', 'chev') + '</a></li>';
   }
   function list() {
     var l = items().filter(function (x) { return match(x, kind); });
@@ -722,13 +722,19 @@ SE.views.kb = function (el, p) {
     var cw = el.querySelector('#kb-custom-wrap');
     if (cw) cw.innerHTML = customRangePanel();
     el.querySelector('#kb-list').innerHTML = list();
-    el.querySelector('#kb-feat').hidden = !!q.trim();
     updateUrl();
   }
 
-  el.querySelector('#kb-feat').hidden = !!q.trim();
-  input.addEventListener('input', function () { q = input.value; render(); });
-  el.querySelector('[data-kb-form]').addEventListener('submit', function (e) { e.preventDefault(); e.stopPropagation(); q = input.value; render(); });
+  el.querySelector('[data-kb-form]').addEventListener('submit', function (e) {
+    e.preventDefault(); e.stopPropagation();
+    q = input.value;
+    render();
+  });
+  /* search icon click inside the form */
+  el.querySelector('[data-kb-form] .i').addEventListener('click', function () {
+    q = input.value;
+    render();
+  });
   el.querySelector('#kb-kind-sel').addEventListener('change', function (e) { kind = e.target.value; render(); });
   el.querySelector('#kb-date-sel').addEventListener('change', function (e) {
     date = e.target.value;
