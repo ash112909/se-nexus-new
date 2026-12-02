@@ -431,11 +431,101 @@ function _kbCmsCollectForm(el, defaultId, existing) {
   };
 }
 
+/* ── CMS article read view ───────────────────────────────────────────────── */
+function _kbCmsView(el, p) {
+  var esc = SE.esc, icon = SE.icon, UI = SE.ui;
+  var cms = SE.cms;
+  var a = cms.getArticle(p.id);
+  var crumbs = [['Home', 'home'], ['Knowledge Base', 'kb']];
+
+  if (!a) {
+    var s0 = SE.shell(el, { nav: 'kb', title: 'Article not found', crumbs: crumbs,
+      body: UI.empty({ icon: 'document', tone: 'neutral', title: 'Article not found',
+        text: 'It may have been removed or the link is out of date.',
+        action: '<a class="btn btn-secondary" href="#/kb">Knowledge Base</a>' }) });
+    return s0.cleanup;
+  }
+
+  var tm = cms.TYPES[a.type] || cms.TYPES.fleet;
+  var pri = cms.PRIORITIES.find(function (pr) { return pr.value === a.priority; }) || { label: 'Medium' };
+
+  function renderBody(text) {
+    if (!text) return '';
+    var lines = text.split('\n');
+    var html = '';
+    var inUl = false, inOl = false;
+    function closeLists() {
+      if (inUl) { html += '</ul>'; inUl = false; }
+      if (inOl) { html += '</ol>'; inOl = false; }
+    }
+    function inlineFmt(s) {
+      return s.replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>');
+    }
+    lines.forEach(function (line) {
+      var t = line.trim();
+      if (/^[-*]\s/.test(t)) {
+        if (inOl) { html += '</ol>'; inOl = false; }
+        if (!inUl) { html += '<ul class="ar-list">'; inUl = true; }
+        html += '<li>' + inlineFmt(esc(t.replace(/^[-*]\s+/, ''))) + '</li>';
+      } else if (/^\d+\.\s/.test(t)) {
+        if (inUl) { html += '</ul>'; inUl = false; }
+        if (!inOl) { html += '<ol class="ar-list">'; inOl = true; }
+        html += '<li>' + inlineFmt(esc(t.replace(/^\d+\.\s+/, ''))) + '</li>';
+      } else {
+        closeLists();
+        if (t) html += '<p>' + inlineFmt(esc(t)) + '</p>';
+      }
+    });
+    closeLists();
+    return html;
+  }
+
+  var tagsHtml = '';
+  if (a.tags && a.tags.length) {
+    tagsHtml = '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:16px;">' +
+      a.tags.map(function (tag) {
+        return '<span style="background:var(--fill);color:var(--muted);padding:3px 10px;border-radius:20px;font-size:12px;font-weight:500;">' + esc(tag) + '</span>';
+      }).join('') + '</div>';
+  }
+
+  var attachHtml = '';
+  if (a.attachments && a.attachments.length) {
+    attachHtml = '<div class="card" style="margin-top:16px;padding:16px;">' +
+      '<h2 class="od-h" style="margin-bottom:12px;">' + icon('document') + 'Attachments</h2>' +
+      '<ul style="list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:6px;">' +
+      a.attachments.map(function (f) {
+        var iicon = /\.(jpg|jpeg|png|gif|webp|svg)$/i.test(f) ? 'picture' : /\.(mp4|mov|avi|mkv|webm|m4v)$/i.test(f) ? 'play' : 'document';
+        return '<li style="display:flex;align-items:center;gap:10px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;font-size:13px;">' +
+          icon(iicon) + '<span style="flex:1;font-weight:500;">' + esc(f) + '</span></li>';
+      }).join('') +
+      '</ul></div>';
+  }
+
+  var main = '<article class="card ar-main">' +
+    '<div class="ar-top">' +
+      '<span style="background:' + esc(tm.bg) + ';color:' + esc(tm.color) + ';padding:2px 8px;border-radius:6px;font-size:11px;font-weight:600;">' + esc(tm.label) + '</span>' +
+      '<span>' + esc([a.subtype, a.postedDate, a.poster].filter(Boolean).join(' · ')) + '</span>' +
+    '</div>' +
+    (a.summary ? '<p class="ar-lede">' + esc(a.summary) + '</p>' : '') +
+    '<div class="ar-body">' + renderBody(a.body) + '</div>' +
+    tagsHtml +
+    '</article>' +
+    attachHtml;
+
+  var s = SE.shell(el, {
+    nav: 'kb', title: a.title, crumbs: crumbs,
+    sub: esc(tm.label + (a.subtype ? ' · ' + a.subtype : '') + (pri ? ' · ' + pri.label : '')),
+    body: '<div class="sec" style="max-width:720px;">' + main + '</div>',
+  });
+  return s.cleanup;
+}
+
 /* ── Library view ────────────────────────────────────────────────────────── */
 SE.views.kb = function (el, p) {
   /* Route to manage sub-views */
   if (p.tab === 'manage') return _kbManageList(el, p);
   if (p.tab === 'edit')   return _kbManageEdit(el, p);
+  if (p.tab === 'view')   return _kbCmsView(el, p);
 
   var D = SE.data, esc = SE.esc, icon = SE.icon, UI = SE.ui;
   var KINDS = [['all', 'All'], ['Recall', 'Recalls'], ['Bulletin', 'Bulletins'], ['Notice', 'Notices'], ['Article', 'Articles']];
@@ -457,6 +547,14 @@ SE.views.kb = function (el, p) {
   }
 
   function items() {
+    var cmsItems = SE.cms.getArticles('published').filter(function (a) {
+      return a.postTo && a.postTo.indexOf('kb') >= 0;
+    }).map(function (a) {
+      var tm = SE.cms.TYPES[a.type] || SE.cms.TYPES.fleet;
+      return { id: a.id, kind: tm.label, title: a.title, summary: a.summary,
+               meta: (a.poster || '') + (a.postedDate ? ' · ' + a.postedDate : ''),
+               dateGroup: null, by: null, isCms: true };
+    });
     return D.news.map(function (n) {
       var mc = n.machine ? SE.machine(n.machine) : null;
       return { id: n.id, kind: n.kind, title: n.title, summary: n.summary,
@@ -466,7 +564,7 @@ SE.views.kb = function (el, p) {
       return { id: a.id, kind: 'Article', title: a.title, summary: a.summary,
                meta: a.topic + ' · ' + a.minutes + ' min read',
                dateGroup: null, by: supName(a.machine) };
-    }));
+    })).concat(cmsItems);
   }
   function match(x, k) {
     if (k !== 'all' && x.kind !== k) return false;
@@ -495,8 +593,10 @@ SE.views.kb = function (el, p) {
       '</select>' + icon('angle-small-down');
   }
   function row(x) {
-    return '<li><a class="kb-row card" href="#/article?id=' + encodeURIComponent(x.id) + '">' +
-      '<span class="kb-kind">' + SE.chip(x.kind, TONE[x.kind]) + '<small>' + esc(x.meta) + '</small></span>' +
+    var href = x.isCms ? '#/kb?tab=view&id=' + encodeURIComponent(x.id) : '#/article?id=' + encodeURIComponent(x.id);
+    var tone = x.isCms ? 'info' : (TONE[x.kind] || 'neutral');
+    return '<li><a class="kb-row card" href="' + href + '">' +
+      '<span class="kb-kind">' + SE.chip(x.kind, tone) + '<small>' + esc(x.meta) + '</small></span>' +
       '<b>' + SE.hl(x.title, q) + '</b><span class="kb-sum">' + SE.hl(x.summary, q) + '</span>' + icon('angle-small-right', 'chev') + '</a></li>';
   }
   function list() {
