@@ -314,9 +314,9 @@ SE.views['work-orders'] = function (el, p) {
     var priLabel = w.priority === 'Normal' || !w.priority ? 'Low' : w.priority === 'Medium' ? 'Med' : w.priority;
     var isLate = K.parse(w.due) && K.parse(w.due) < K.today() && ds !== 'Closed';
     return '<tr class="ord-tr' + (ds === 'Closed' ? ' ord-tr-closed' : '') + '" data-go="work-order" data-id="' + w.id + '" tabindex="0" aria-label="Order ' + w.id + ', ' + esc(w.machine) + '">' +
-      '<td class="ord-col-id">#' + SE.hl(w.id, q) + '</td>' +
-      '<td class="ord-col-equip"><b>' + SE.hl(w.machine, q) + '</b><span class="ord-equip-sub">' + esc(w.equip) + '</span></td>' +
-      '<td class="ord-col-issue">' + SE.hl(w.issue, q) + '</td>' +
+      '<td class="ord-col-id">#' + esc(w.id) + '</td>' +
+      '<td class="ord-col-equip"><b>' + esc(w.machine) + '</b><span class="ord-equip-sub">' + esc(w.equip) + '</span></td>' +
+      '<td class="ord-col-issue">' + esc(w.issue) + '</td>' +
       '<td class="ord-col-who">' + esc(shortName(w.assignee)) + '</td>' +
       '<td class="ord-col-due' + (isLate ? ' ord-date-late' : '') + '">' + esc(w.due || '—') + '</td>' +
       '<td class="ord-col-status"><span class="ord-chip ' + (STATUS_CLS[ds] || 'ord-s-open') + '">' + esc(ds) + '</span></td>' +
@@ -413,8 +413,9 @@ SE.views['work-orders'] = function (el, p) {
   render();
 
   var qIn = el.querySelector('#wo-q');
-  qIn.addEventListener('input', function () { q = qIn.value; render(); });
-  el.querySelector('[data-wo-form]').addEventListener('submit', function (e) { e.preventDefault(); e.stopPropagation(); });
+  el.querySelector('[data-wo-form]').addEventListener('submit', function (e) { e.preventDefault(); e.stopPropagation(); q = qIn.value; render(); });
+  var woSearchIcon = el.querySelector('[data-wo-form] .i');
+  if (woSearchIcon) woSearchIcon.addEventListener('click', function () { q = qIn.value; render(); });
 
   el.querySelector('#wo-date-sel').addEventListener('change', function (e) {
     if (view === 'wo') {
