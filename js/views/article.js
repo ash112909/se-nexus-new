@@ -24,8 +24,6 @@ SE.views.article = function (el, p) {
   var kind = news ? news.kind : 'Article';
   var TONE = { Recall: 'danger', Bulletin: 'warning', Notice: 'neutral', Article: 'info' };
   var m = x.machine ? SE.machine(x.machine) : null;
-  var units = (x.units || []).map(SE.asset).filter(Boolean);
-  var parts = (x.parts || []).map(SE.part).filter(Boolean);
   var O = SE.ops, wo = p.wo ? SE.wo(p.wo) : null, im = kind === 'Recall' ? O.impact(x.id) : null, done = im && O.done(x.id);
   function recallBox() {
     if (done) return UI.banner('<b>' + done.wos.length + ' work order' + (done.wos.length === 1 ? '' : 's') + ' created ' + (done.on === SE.tx.iso(SE.tx.today()) ? 'today' : SE.tx.short(done.on)) + '.</b> Every unit with lot ' + esc(x.lot) + ' or an unrecorded lot is scheduled. <a href="#/recall?id=' + x.id + '">View the remediation</a>', 'success', 'check');
@@ -39,19 +37,11 @@ SE.views.article = function (el, p) {
     (news && kind === 'Recall' ? recallBox() : '') +
     (news ? '<div class="ar-body">' + news.body.map(function (t) { return '<p>' + esc(t) + '</p>'; }).join('') + '</div>' : '') +
     (art ? '<h2 class="od-h">Steps</h2><ol class="ar-steps">' + art.steps.map(function (st, i) {
-      var sp = O.stepPart(art, i);
-      return '<li><span class="ar-n">' + (i + 1) + '</span><div class="ar-st"><p>' + esc(st) + '</p>' + (sp ? '<div class="ar-uses"><span class="muted">Uses ' + esc(sp.name) + ' · ' + esc(sp.pn) + '</span>' +
-        '<button type="button" class="btn btn-secondary ar-find" data-find="' + esc(sp.pn) + '">' + icon('search') + (wo ? 'Find for ' + esc(wo.equip) : 'Find this part') + '</button></div>' : '') + '</div></li>';
+      return '<li><span class="ar-n">' + (i + 1) + '</span><div class="ar-st"><p>' + esc(st) + '</p></div></li>';
     }).join('') + '</ol>' : '') +
   '</article>';
 
   var side = '';
-  if (units.length) side += '<section class="card"><h2 class="od-h">' + (kind === 'Recall' ? 'Units to act on' : 'Units to inspect') + '</h2><ul class="ar-links">' + units.map(function (a) {
-    return '<li><a href="#/asset?id=' + encodeURIComponent(a.equip) + '">' + UI.thumb() + '<span><b>' + esc(a.equip) + ' · ' + esc(a.machine) + '</b><small>' + esc(a.serial) + ' · ' + esc(a.location) + '</small></span>' + SE.chip(a.status) + '</a></li>';
-  }).join('') + '</ul></section>';
-  if (parts.length) side += '<section class="card"><h2 class="od-h">' + (art ? 'Parts this uses' : 'Part') + '</h2><ul class="ar-links">' + parts.map(function (pt) {
-    return '<li><a href="#/part?pn=' + encodeURIComponent(pt.pn) + '">' + UI.thumb() + '<span><b>' + esc(pt.name) + '</b><small>' + esc(pt.pn) + ' · ' + esc(SE.supplierOf(pt.pn).name) + '</small></span></a></li>';
-  }).join('') + '</ul></section>';
   var man = news && news.manual ? [news.manual, 1] : art && art.manual;
   if (man) {
     var doc = D.manuals.find(function (d) { return d.id === man[0]; });
@@ -59,11 +49,5 @@ SE.views.article = function (el, p) {
   }
   var s = SE.shell(el, { nav: 'kb', title: x.title, crumbs: crumbs, sub: esc(kind + (m ? ' · ' + m.name : '')),
     body: '<div class="od-grid ar-grid">' + main + (side ? '<div class="od-side">' + side + '</div>' : '') + '</div>' });
-  el.addEventListener('click', function (e) {
-    var f = e.target.closest('[data-find]');
-    if (!f) return;
-    O.findFor(wo && wo.id);
-    SE.go('search', { params: { q: f.dataset.find } });
-  });
   return s.cleanup;
 };
