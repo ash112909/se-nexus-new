@@ -24,6 +24,10 @@
   .ar-top { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; font-size: 13px; color: var(--muted); }
   .ar-lede { font-size: 17px; line-height: 26px; }
   .ar-body { display: flex; flex-direction: column; gap: 12px; font-size: 15px; line-height: 23px; }
+  .ar-list { margin: 4px 0; padding-left: 24px; display: flex; flex-direction: column; gap: 4px; }
+  ul.ar-list { list-style: disc; }
+  ol.ar-list { list-style: decimal; }
+  .ar-list li { padding-left: 4px; }
   .ar-steps { display: flex; flex-direction: column; gap: 12px; list-style: none; margin: 0; padding: 0; }
   .ar-steps li { display: flex; gap: 12px; align-items: flex-start; }
   .ar-n { display: grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--brand); font-size: 13px; font-weight: 700; color: #000; }
