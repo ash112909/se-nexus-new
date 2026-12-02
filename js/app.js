@@ -31,7 +31,8 @@
       // (announcement dismissed, What's new seen, early access joined, supplier connections requested)
       calendar: {}, micAsked: false, micAllowed: false, mkt: { dismissed: {}, whatsNew: false, early: false, requested: {} },
       // supervisor desk (js/desk.js): cart review decisions, approver edits, archived work orders, header edits
-      cartAck: {}, apprEdits: {}, archived: {}, woEdits: {}, woCart: {}, transfers: null, stockUsed: {}, submissions: {}, nextLine: 1, nextPick: 0, returnTo: null };
+      cartAck: {}, apprEdits: {}, archived: {}, woEdits: {}, woCart: {}, transfers: null, stockUsed: {}, submissions: {}, nextLine: 1, nextPick: 0, returnTo: null,
+      dismissedBanners: {} };
   }
   // demo state (cart, approvals, read notifications, placed orders) survives a reload within the tab
   // presenter: fresh demo data but still signed in (Back to root, walkthroughs)
@@ -87,6 +88,21 @@
   SE.orders = function () { return SE.state.placed.concat(D.orders); };
   SE.order = function (po) { return SE.orders().find(function (o) { return o.po === po; }); };
   SE.unread = function () { return D.notifications.filter(function (n) { return n.unread && !SE.state.read[n.id]; }).length; };
+  SE.cmsBannerHtml = function () {
+    if (!SE.cms) return '';
+    var dismissed = SE.state.dismissedBanners || {};
+    var banners = SE.cms.getArticles('published').filter(function (a) {
+      return a.banner && a.postTo && a.postTo.indexOf('banner') >= 0 && !dismissed[a.id];
+    });
+    if (!banners.length) return '';
+    return banners.map(function (a) {
+      var text = a.bannerText || a.summary || a.title;
+      var xBtn = a.bannerDismissible !== false
+        ? '<button type="button" class="ann-x" data-cms-banner-x="' + SE.esc(a.id) + '" aria-label="Dismiss">' + SE.icon('cross-small') + '</button>'
+        : '';
+      return '<div class="banner t-warning">' + SE.icon('megaphone') + '<p style="flex:1;">' + SE.esc(text) + '</p>' + xBtn + '</div>';
+    }).join('');
+  };
   SE.cartCount = function () { return SE.state.cart.reduce(function (n, l) { return n + l.qty; }, 0); };
   // what the cart buys: lines covered by branch shelves (js/desk.js) cost nothing to buy
   SE.cartTotal = function () { return SE.state.cart.reduce(function (n, l) { return n + SE.part(l.pn).price * (SE.desk ? SE.desk.alloc(l).buy : l.qty); }, 0); };

@@ -311,6 +311,11 @@ function _kbManageEdit(el, p) {
     if (rmBtn) { rmBtn.closest('.kbcms-attach-row').remove(); }
   });
 
+  /* keep textarea selection when toolbar buttons are clicked */
+  el.addEventListener('mousedown', function (e) {
+    if (e.target.closest('.kbcms-fmt-btn')) e.preventDefault();
+  });
+
   /* body formatting toolbar */
   el.addEventListener('click', function (e) {
     var btn = e.target.closest('.kbcms-fmt-btn');
@@ -530,20 +535,21 @@ function _kbCmsView(el, p) {
       }).join('') + '</div>';
   }
 
-  var attachHtml = '';
+  var attachSidebar = '';
   if (a.attachments && a.attachments.length) {
-    attachHtml = '<div class="card" style="margin-top:16px;padding:16px;">' +
+    attachSidebar = '<aside style="width:260px;flex-shrink:0;">' +
+      '<div class="card" style="padding:16px;">' +
       '<h2 class="od-h" style="margin-bottom:12px;">' + icon('document') + 'Attachments</h2>' +
       '<ul style="list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:6px;">' +
       a.attachments.map(function (f) {
         var iicon = /\.(jpg|jpeg|png|gif|webp|svg)$/i.test(f) ? 'picture' : /\.(mp4|mov|avi|mkv|webm|m4v)$/i.test(f) ? 'play' : 'document';
         return '<li style="display:flex;align-items:center;gap:10px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;font-size:13px;">' +
-          icon(iicon) + '<span style="flex:1;font-weight:500;">' + esc(f) + '</span></li>';
+          icon(iicon) + '<span style="flex:1;font-weight:500;word-break:break-word;">' + esc(f) + '</span></li>';
       }).join('') +
-      '</ul></div>';
+      '</ul></div></aside>';
   }
 
-  var main = '<article class="card ar-main">' +
+  var articleCard = '<article class="card ar-main">' +
     '<div class="ar-top">' +
       '<span style="background:' + esc(tm.bg) + ';color:' + esc(tm.color) + ';padding:2px 8px;border-radius:6px;font-size:11px;font-weight:600;">' + esc(tm.label) + '</span>' +
       '<span>' + esc([a.subtype, a.postedDate, a.poster].filter(Boolean).join(' · ')) + '</span>' +
@@ -551,13 +557,19 @@ function _kbCmsView(el, p) {
     (a.summary ? '<p class="ar-lede">' + esc(a.summary) + '</p>' : '') +
     '<div class="ar-body">' + renderBody(a.body) + '</div>' +
     tagsHtml +
-    '</article>' +
-    attachHtml;
+    '</article>';
+
+  var layoutBody = attachSidebar
+    ? '<div style="display:flex;align-items:flex-start;gap:20px;flex-wrap:wrap;">' +
+        '<div style="flex:1;min-width:0;">' + articleCard + '</div>' +
+        attachSidebar +
+      '</div>'
+    : articleCard;
 
   var s = SE.shell(el, {
     nav: 'kb', title: a.title, crumbs: crumbs,
     sub: esc(tm.label + (a.subtype ? ' · ' + a.subtype : '') + (pri ? ' · ' + pri.label : '')),
-    body: '<div class="sec" style="max-width:720px;">' + main + '</div>',
+    body: '<div class="sec">' + layoutBody + '</div>',
   });
   return s.cleanup;
 }

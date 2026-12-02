@@ -66,10 +66,18 @@ SE.views.home = function (el, p) {
   // ---------- Fleet news and updates (web.svg): recalls, bulletins and notices, then the newest how-to, 2 a row
   function newsCards() {
     var K = { Recall: ['Recall', 'danger', 'exclamation'], Bulletin: ['Service bulletin', 'warning', 'exclamation'], Notice: ['Fleet update', 'neutral'] };
+    var cmsNews = SE.cms ? SE.cms.getArticles('published').filter(function (a) {
+      return a.postTo && a.postTo.indexOf('news') >= 0;
+    }).map(function (a) {
+      var tm = SE.cms.TYPES[a.type] || SE.cms.TYPES.fleet;
+      return { id: a.id, k: [tm.label, 'info'], title: a.title, text: a.summary, isCms: true };
+    }) : [];
     var items = D.news.map(function (n) { return { id: n.id, k: K[n.kind] || ['Fleet update', 'neutral'], title: n.title, text: n.summary }; })
-      .concat(D.kb.slice(0, 1).map(function (a) { return { id: a.id, k: ['Knowledge Base', 'neutral'], title: a.title, text: a.summary }; }));
+      .concat(D.kb.slice(0, 1).map(function (a) { return { id: a.id, k: ['Knowledge Base', 'neutral'], title: a.title, text: a.summary }; }))
+      .concat(cmsNews);
     return items.map(function (x) {
-      return '<li><a class="card news-card" href="#/article?id=' + encodeURIComponent(x.id) + '"><span class="news-k t-' + x.k[1] + '">' + (x.k[2] ? icon(x.k[2]) : '') + esc(x.k[0]) + '</span>' +
+      var href = x.isCms ? '#/kb?tab=view&id=' + encodeURIComponent(x.id) : '#/article?id=' + encodeURIComponent(x.id);
+      return '<li><a class="card news-card" href="' + href + '"><span class="news-k t-' + x.k[1] + '">' + (x.k[2] ? icon(x.k[2]) : '') + esc(x.k[0]) + '</span>' +
         '<b>' + esc(x.title) + '</b><span class="news-t">' + esc(x.text) + '</span></a></li>';
     }).join('');
   }

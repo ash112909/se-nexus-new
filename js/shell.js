@@ -112,7 +112,7 @@
         '</header>' +
         railHtml() +
         '<div class="rail-scrim" hidden></div>' +
-        '<main class="main" id="main" tabindex="-1"><div class="content' + (o.wide ? ' wide' : '') + '">' + (SE.mkt ? SE.mkt.announce() : '') + head + (o.body || '') + '</div></main>' +
+        '<main class="main" id="main" tabindex="-1"><div class="content' + (o.wide ? ' wide' : '') + '">' + (SE.cmsBannerHtml ? SE.cmsBannerHtml() : '') + (SE.mkt ? SE.mkt.announce() : '') + head + (o.body || '') + '</div></main>' +
         '<div class="account" id="account" role="dialog" aria-label="Account and locations" hidden></div>' +
       '</div>';
 
@@ -224,6 +224,7 @@ el.querySelectorAll('[data-qa="notes"]').forEach(function (b) { var n = SE.unrea
       if (t.hasAttribute('data-signout')) { closeAccount(false); SE.confirmSignOut(); return; }
       if (t.hasAttribute('data-settings')) { closeAccount(false); return; }
       if (t.hasAttribute('data-ann-x')) { SE.mkt.dismiss(t); return; }
+      if (t.dataset.cmsBannerX) { SE.state.dismissedBanners = SE.state.dismissedBanners || {}; SE.state.dismissedBanners[t.dataset.cmsBannerX] = true; SE.save(); var bEl = t.closest('.banner'); if (bEl) bEl.remove(); return; }
       if (t.hasAttribute('data-whatsnew')) { closeAccount(false); if (SE.mkt) SE.mkt.whatsNew(); return; }
       if (t.hasAttribute('data-voice')) { e.preventDefault(); SE.voice.start(); return; }
       if (t.dataset.out) { SE.toast(t.dataset.out + ' is coming soon', 'time-past'); return; }
