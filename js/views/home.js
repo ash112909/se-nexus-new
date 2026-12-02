@@ -57,10 +57,12 @@ SE.views.home = function (el, p) {
     var n = SE.pendingApprovals().length, sups = D.suppliers.length;
     var T = [['shopping-cart-check', n, n === 1 ? 'Approval waiting' : 'Approvals waiting', 'approvals', n > 0],
       ['clipboard-list', active().length, 'Active work orders', 'work-orders'],
-      ['tractor', Object.keys(D.machines).length, 'Assets', 'fleet'],
-      ['box', sups, 'Suppliers', 'catalog']];
+      ['truck-side', Object.keys(D.machines).length, 'Assets', 'fleet'],
+      ['building', sups, 'Suppliers', 'catalog']];
     return T.map(function (t) {
-      return '<li><a class="qt' + (t[4] ? ' on' : '') + '" href="#/' + t[3] + '">' + icon(t[0]) + '<b>' + t[1] + '</b><span>' + esc(t[2]) + '</span></a></li>';
+      return '<li><a class="qt' + (t[4] ? ' on' : '') + '" href="#/' + t[3] + '">' +
+        '<span class="qt-top">' + icon(t[0]) + icon('angle-small-right', 'qt-chev') + '</span>' +
+        '<b>' + t[1] + '</b><span>' + esc(t[2]) + '</span></a></li>';
     }).join('');
   }
   // ---------- Fleet news and updates (web.svg): recalls, bulletins and notices, then the newest how-to, 2 a row
