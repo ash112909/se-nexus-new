@@ -46,14 +46,7 @@ SE.views.fleet = function (el, p) {
   function seg() { return UI.seg('Filter by status', STATUS.map(function (s) { return [s, s, matches(s).length]; }), status); }
   function sub() {
     var l = SE.location();
-    return icon('marker') + '<b>' + esc(l.name) + '</b> · ' + SE.assetsHere().length + ' units <button type="button" class="btn-link fl-chg" data-loc-open>Change location</button>';
-  }
-  function recents() {
-    var seen = {}, list = (mem.recent || []).concat(D.recentSearches.fleet || []).filter(function (r) { var k = r.toLowerCase(); if (seen[k]) return false; seen[k] = 1; return true; }).slice(0, 5);
-    if (!list.length) return '';
-    return '<div class="sx-recent"><span class="sx-recent-l">' + icon('time-past') + 'Recent fleet searches</span>' + list.map(function (r) {
-      return '<button type="button" class="sx-chip" data-recent="' + esc(r) + '">' + esc(r) + '</button>';
-    }).join('') + '</div>';
+    return icon('marker') + '<b>' + esc(l.name) + '</b> · ' + SE.assetsHere().length + ' units';
   }
   function table() {
     var rows = matches(status);
@@ -80,7 +73,6 @@ SE.views.fleet = function (el, p) {
         '<div class="search page-search" role="search"><label class="sr-only" for="fl-q">Search fleet</label>' + icon('search') + '<input type="text" id="fl-q" value="' + esc(q) + '" placeholder="Equipment, serial or model" autocomplete="off" spellcheck="false" enterkeyhint="search">' + '<button type="button" class="sx-x" data-qx aria-label="Clear search"' + (q ? '' : ' hidden') + '>' + icon('cross-small') + '</button></div>' +
         '<div id="fl-seg">' + seg() + '</div>' +
       '</div>' +
-      '<div id="fl-recent">' + (q.trim() ? '' : recents()) + '</div>' +
       '<div id="fl-table">' + table() + '</div></section>',
   });
   var input = el.querySelector('#fl-q'), timer;
@@ -94,33 +86,23 @@ SE.views.fleet = function (el, p) {
   function render() {
     el.querySelector('#fl-sub').innerHTML = sub();
     el.querySelector('#fl-seg').innerHTML = seg();
-    el.querySelector('#fl-recent').innerHTML = q.trim() ? '' : recents();
     el.querySelector('#fl-table').innerHTML = table();
     el.querySelector('[data-qx]').hidden = !q;
     save(); sync();
   }
-  function remember() {
-    var v = q.trim();
-    if (v.length < 2) return;
-    mem.recent = [v].concat((mem.recent || []).filter(function (r) { return r.toLowerCase() !== v.toLowerCase(); })).slice(0, 5);
-    SE.save();
-  }
   input.addEventListener('keydown', function (e) {
-    if (e.key === 'Enter') { e.preventDefault(); q = input.value; render(); remember(); }
+    if (e.key === 'Enter') { e.preventDefault(); q = input.value; render(); }
     if (e.key === 'Escape' && q) { e.stopPropagation(); q = ''; input.value = ''; render(); }
   });
   var searchIcon = el.querySelector('.sx-bar .search .i');
-  if (searchIcon) searchIcon.addEventListener('click', function () { q = input.value; render(); remember(); });
-  input.addEventListener('blur', remember);
+  if (searchIcon) searchIcon.addEventListener('click', function () { q = input.value; render(); });
   el.addEventListener('click', function (e) {
     var t = e.target.closest('button, tr[data-row], a.fl-eq');
     if (!t || !t.closest('.fl, .page-head')) return;
-    if (t.matches('tr[data-row]') || t.matches('a.fl-eq')) { e.preventDefault(); remember(); SE.go('asset', { params: { id: t.closest('tr').dataset.row } }); return; }
+    if (t.matches('tr[data-row]') || t.matches('a.fl-eq')) { e.preventDefault(); SE.go('asset', { params: { id: t.closest('tr').dataset.row } }); return; }
     if (t.dataset.seg) { status = t.dataset.seg; render(); return; }
     if (t.hasAttribute('data-qx')) { q = ''; input.value = ''; render(); input.focus(); return; }
-    if (t.dataset.recent) { q = t.dataset.recent; input.value = q; render(); remember(); return; }
-    if (t.hasAttribute('data-loc-open')) { s.openAccount(); return; }
     if (t.hasAttribute('data-all-loc')) { SE.setLocation('all'); render(); SE.toast('Showing All locations', 'marker'); }
   });
-  return function () { clearTimeout(timer); s.cleanup(); };
+  return function () { s.cleanup(); };
 };
