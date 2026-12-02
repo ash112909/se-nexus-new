@@ -135,30 +135,34 @@ SE.views.home = function (el, p) {
 
   // ---------- recent orders & work orders table (combined PO + WO feed)
   var stopOrders = null;
-  var OPS_HEAD = '<li class="ops-head" aria-hidden="true"><span>#</span><span>Issue / Supplier</span><span>Assignee</span><span>Due</span><span>Status</span><span>Action</span></li>';
+  var OPS_HEAD = '<li class="ops-head" aria-hidden="true"><span>WO#</span><span>Issue</span><span>Assignee</span><span>Due</span><span>Status</span><span>Action</span></li>';
+  var DBLCHEV = '<svg class="i ops-dblchev" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3,8.5 8,4 13,8.5"/><polyline points="3,13 8,8.5 13,13"/></svg>';
   function abbrev(name) { if (!name) return ''; var p = name.trim().split(' '); return p.length > 1 ? p[0].charAt(0) + '. ' + p.slice(1).join(' ') : name; }
-  function priMark(priority) {
-    if (priority === 'High') return '<span class="ops-pri ops-pri-hi" aria-label="High priority">' + icon('exclamation') + '</span>';
-    if (priority === 'Medium') return '<span class="ops-pri ops-pri-med" aria-label="Medium priority">' + icon('triangle-warning') + '</span>';
-    return '<span class="ops-pri"></span>';
-  }
   function poRow(o) {
     var appr = D.approvals.find(function (a) { return a.wo === o.wo; });
     var waiting = appr && !SE.state.approved[appr.order] && !SE.state.returned[appr.order];
-    var dueDate = appr && appr.needBy ? appr.needBy : o.placed;
-    var by = appr ? abbrev(appr.by) : '';
+    var wo = o.wo ? SE.workOrders().find(function (w) { return w.id === o.wo; }) : null;
+    var issue = wo ? wo.issue : o.supplier;
+    var isCharge = o.kind !== 'transfer' && o.kind !== 'pick' && o.kind !== 'local-pick';
+    var priTxt = wo && wo.priority && wo.priority !== 'Low' ? wo.priority + ' · ' : '';
+    var sub = wo ? (esc(wo.equip) + ' · ' + esc(wo.machine) + ' · ' + priTxt + (isCharge ? SE.money(o.total) : '—')) : esc(o.supplier);
+    var assignee = wo ? abbrev(wo.assignee) : (appr ? abbrev(appr.by) : '');
+    var dueDate = wo ? wo.due : (appr && appr.needBy ? appr.needBy : o.placed);
+    var actBtn = appr
+      ? '<button class="btn ' + (waiting ? 'btn-primary' : 'btn-card') + ' btn-sm" type="button"' + (waiting ? ' data-approve="' + esc(appr.order) + '"' : ' disabled') + '>Approve</button>'
+      : '';
     return '<li class="ops-row">' +
-      '<span class="ops-id"><span class="ops-pri"></span><a class="wo-link" href="#/order?po=' + esc(o.po) + '">' + esc(o.po) + '</a>' + (o.isNew ? ' <span class="oh-new">New</span>' : '') + '</span>' +
-      '<span class="ops-issue-cell"><span class="ops-issue">' + esc(o.supplier) + '</span>' + (o.wo ? '<span class="ops-asset-sub">WO #' + esc(o.wo) + '</span>' : '') + '</span>' +
-      '<span class="ops-who">' + esc(by) + '</span>' +
+      '<span class="ops-id">' + DBLCHEV + '<a class="wo-link" href="#/order?po=' + esc(o.po) + '">' + esc(o.po) + '</a>' + (o.isNew ? ' <span class="oh-new">New</span>' : '') + '</span>' +
+      '<span class="ops-issue-cell"><span class="ops-issue">' + esc(issue) + '</span><span class="ops-asset-sub">' + sub + '</span></span>' +
+      '<span class="ops-who">' + esc(assignee) + '</span>' +
       '<span class="ops-due">' + esc(dueDate) + '</span>' +
       '<span class="ops-status">' + (waiting ? SE.chip('Needs approval', 'warning') : SE.chip(o.status)) + '</span>' +
-      '<span class="ops-act">' + (waiting ? '<button class="btn btn-primary btn-sm" type="button" data-approve="' + esc(appr.order) + '">Approve</button>' : '') + '</span>' +
+      '<span class="ops-act">' + actBtn + '</span>' +
     '</li>';
   }
   function woRow(w) {
     return '<li class="ops-row">' +
-      '<span class="ops-id">' + priMark(w.priority) + '<a class="wo-link" href="#/work-order?id=' + esc(w.id) + '">WO #' + esc(w.id) + '</a></span>' +
+      '<span class="ops-id">' + DBLCHEV + '<a class="wo-link" href="#/work-order?id=' + esc(w.id) + '">WO #' + esc(w.id) + '</a></span>' +
       '<span class="ops-issue-cell"><span class="ops-issue">' + esc(w.issue) + '</span><span class="ops-asset-sub">' + esc(w.equip) + ' · ' + esc(w.machine) + '</span></span>' +
       '<span class="ops-who">' + esc(abbrev(w.assignee)) + '</span>' +
       '<span class="ops-due">' + esc(w.due) + '</span>' +
