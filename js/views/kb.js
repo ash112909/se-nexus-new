@@ -161,11 +161,20 @@ function _kbManageEdit(el, p) {
   var allLocs = a.locations || ['all'];
   var locAll = allLocs.indexOf('all') >= 0;
 
-  var locationChecks =
-    chkOption('kbcms-loc', 'all', 'All locations', locAll) +
-    SE.data.locations.map(function (l) {
+  function renderLocList(q) {
+    var locs = SE.data.locations.filter(function (l) {
+      if (!q) return true;
+      var s = q.toLowerCase();
+      return l.name.toLowerCase().indexOf(s) >= 0 || (l.id || '').toLowerCase().indexOf(s) >= 0;
+    });
+    var allVisible = !q;
+    var html = allVisible ? chkOption('kbcms-loc', 'all', 'All locations', locAll) : '';
+    html += locs.map(function (l) {
       return chkOption('kbcms-loc', l.id, l.name, !locAll && allLocs.indexOf(l.id) >= 0);
     }).join('');
+    if (!html) html = '<div style="padding:10px 12px;font-size:13px;color:var(--muted);">No locations match</div>';
+    return html;
+  }
 
   var editorBody =
     '<div style="display:grid;grid-template-columns:1fr 320px;gap:20px;align-items:start;padding:4px 0 40px;">' +
@@ -215,7 +224,16 @@ function _kbManageEdit(el, p) {
               return '<option value="' + esc(l.value) + '"' + (a.language === l.value ? ' selected' : '') + '>' + esc(l.label) + '</option>';
             }).join('')
           )) +
-          fr('Locations', '<div style="display:flex;flex-direction:column;gap:6px;">' + locationChecks + '</div>')
+          fr('Locations',
+            '<div style="border:1px solid var(--line-field);border-radius:12px;overflow:hidden;">' +
+              '<div class="control" style="border:none;border-bottom:1px solid var(--line-field);border-radius:0;flex-shrink:0;">' +
+                '<input id="kbcms-loc-search" type="search" placeholder="Search by name or code…" autocomplete="off" style="flex:1;min-width:0;height:100%;border:0;outline:0;background:none;font-size:15px;color:var(--ink);"/>' +
+              '</div>' +
+              '<div id="kbcms-loc-list" style="display:flex;flex-direction:column;gap:4px;max-height:200px;overflow-y:auto;padding:6px;">' +
+                renderLocList('') +
+              '</div>' +
+            '</div>'
+          )
         ) +
         panel(icon('envelope') + ' Post to',
           '<div style="display:flex;flex-direction:column;gap:6px;">' +
@@ -292,6 +310,15 @@ function _kbManageEdit(el, p) {
     });
   }
 
+  /* location search */
+  var locSearch = el.querySelector('#kbcms-loc-search');
+  var locList   = el.querySelector('#kbcms-loc-list');
+  if (locSearch && locList) {
+    locSearch.addEventListener('input', function () {
+      locList.innerHTML = renderLocList(locSearch.value.trim());
+    });
+  }
+
   /* type change → update subtypes */
   var typeSelect = el.querySelector('#kbcms-f-type');
   if (typeSelect) {
@@ -327,13 +354,26 @@ function _kbManageEdit(el, p) {
     /* location checkboxes: "all" is mutually exclusive with individual branches */
     var lc = e.target.closest('.kbcms-loc');
     if (lc) {
-      var allCb = el.querySelector('.kbcms-loc[value="all"]');
       if (lc.value === 'all') {
-        if (lc.checked) el.querySelectorAll('.kbcms-loc:not([value="all"])').forEach(function (x) { x.checked = false; });
+        if (lc.checked) {
+          locAll = true;
+          allLocs = ['all'];
+          /* uncheck all individual checkboxes currently in the list */
+          el.querySelectorAll('.kbcms-loc:not([value="all"])').forEach(function (x) { x.checked = false; });
+        }
       } else {
-        if (lc.checked && allCb) allCb.checked = false;
-        var anyInd = Array.from(el.querySelectorAll('.kbcms-loc:not([value="all"])')).some(function (x) { return x.checked; });
-        if (!anyInd && allCb) allCb.checked = true;
+        if (lc.checked) {
+          locAll = false;
+          if (allLocs.indexOf(lc.value) < 0) allLocs.push(lc.value);
+          if (allLocs.indexOf('all') >= 0) allLocs = allLocs.filter(function (v) { return v !== 'all'; });
+          var allCb = el.querySelector('.kbcms-loc[value="all"]');
+          if (allCb) allCb.checked = false;
+        } else {
+          allLocs = allLocs.filter(function (v) { return v !== lc.value; });
+          if (!allLocs.length) { locAll = true; allLocs = ['all']; }
+          var allCb2 = el.querySelector('.kbcms-loc[value="all"]');
+          if (allCb2) allCb2.checked = locAll;
+        }
       }
     }
   });
