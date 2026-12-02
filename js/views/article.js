@@ -24,17 +24,11 @@ SE.views.article = function (el, p) {
   var kind = news ? news.kind : 'Article';
   var TONE = { Recall: 'danger', Bulletin: 'warning', Notice: 'neutral', Article: 'info' };
   var m = x.machine ? SE.machine(x.machine) : null;
-  var O = SE.ops, wo = p.wo ? SE.wo(p.wo) : null, im = kind === 'Recall' ? O.impact(x.id) : null, done = im && O.done(x.id);
-  function recallBox() {
-    if (done) return UI.banner('<b>' + done.wos.length + ' work order' + (done.wos.length === 1 ? '' : 's') + ' created ' + (done.on === SE.tx.iso(SE.tx.today()) ? 'today' : SE.tx.short(done.on)) + '.</b> Every unit with lot ' + esc(x.lot) + ' or an unrecorded lot is scheduled. <a href="#/recall?id=' + x.id + '">View the remediation</a>', 'success', 'check');
-    return UI.banner('<b>' + im.affected + ' of your units ' + (im.affected === 1 ? 'has' : 'have') + ' lot ' + esc(x.lot) + ' fitted' + (im.unknown ? '; ' + im.unknown + ' ' + (im.unknown === 1 ? 'has' : 'have') + ' no lot recorded' : '') + '.</b> Replace lot ' + esc(x.lot) + ' valves at no charge.', 'danger', 'exclamation') +
-      '<p class="ar-act"><a class="btn btn-primary ar-check" href="#/recall?id=' + x.id + '" data-go="recall" data-id="' + x.id + '">' + icon('search') + 'Check the fleet for lot ' + esc(x.lot) + '</a></p>';
-  }
+  var wo = p.wo ? SE.wo(p.wo) : null;
 
   var main = '<article class="card ar-main"><div class="ar-top">' + SE.chip(kind, TONE[kind]) + '<span>' + esc([m ? m.name : '', news ? news.date : art.topic + ' · ' + art.minutes + ' min read'].filter(Boolean).join(' · ')) + '</span></div>' +
     '<p class="ar-lede">' + esc(x.summary) + '</p>' +
     (wo ? '<p class="ar-for">' + icon('marker') + '<span>For work order <a href="#/work-order?id=' + wo.id + '"><b>#' + esc(wo.id) + '</b></a> · ' + esc(wo.equip) + ' · ' + esc(wo.issue) + '</span></p>' : '') +
-    (news && kind === 'Recall' ? recallBox() : '') +
     (news ? '<div class="ar-body">' + news.body.map(function (t) { return '<p>' + esc(t) + '</p>'; }).join('') + '</div>' : '') +
     (art ? '<h2 class="od-h">Steps</h2><ol class="ar-steps">' + art.steps.map(function (st, i) {
       return '<li><span class="ar-n">' + (i + 1) + '</span><div class="ar-st"><p>' + esc(st) + '</p></div></li>';
