@@ -135,7 +135,7 @@ SE.views.home = function (el, p) {
 
   // ---------- recent orders & work orders table (combined PO + WO feed)
   var stopOrders = null;
-  var OPS_HEAD = '<li class="ops-head" aria-hidden="true"><span>WO#</span><span>Issue</span><span>Assignee</span><span>Due</span><span>Status</span><span>Action</span></li>';
+  var OPS_HEAD = '<li class="ops-head" aria-hidden="true"><span>WO#</span><span>Issue</span><span>Due</span><span>Status</span><span>Action</span></li>';
   var DBLCHEV = '<svg class="i ops-dblchev" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3,8.5 8,4 13,8.5"/><polyline points="3,13 8,8.5 13,13"/></svg>';
   function abbrev(name) { if (!name) return ''; var p = name.trim().split(' '); return p.length > 1 ? p[0].charAt(0) + '. ' + p.slice(1).join(' ') : name; }
   function poRow(o) {
@@ -152,9 +152,8 @@ SE.views.home = function (el, p) {
       ? '<button class="btn ' + (waiting ? 'btn-primary' : 'btn-card') + ' btn-sm" type="button"' + (waiting ? ' data-approve="' + esc(appr.order) + '"' : ' disabled') + '>Approve</button>'
       : '';
     return '<li class="ops-row">' +
-      '<span class="ops-id">' + DBLCHEV + '<a class="wo-link" href="#/order?po=' + esc(o.po) + '">' + esc(o.po) + '</a>' + (o.isNew ? ' <span class="oh-new">New</span>' : '') + '</span>' +
+      '<span class="ops-id">' + DBLCHEV + '<a class="wo-link" href="#/order?po=' + esc(o.po) + '">' + esc(o.po) + '</a></span>' +
       '<span class="ops-issue-cell"><span class="ops-issue">' + esc(issue) + '</span><span class="ops-asset-sub">' + sub + '</span></span>' +
-      '<span class="ops-who">' + esc(assignee) + '</span>' +
       '<span class="ops-due">' + esc(dueDate) + '</span>' +
       '<span class="ops-status">' + (waiting ? SE.chip('Needs approval', 'warning') : SE.chip(o.status)) + '</span>' +
       '<span class="ops-act">' + actBtn + '</span>' +
@@ -164,7 +163,6 @@ SE.views.home = function (el, p) {
     return '<li class="ops-row">' +
       '<span class="ops-id">' + DBLCHEV + '<a class="wo-link" href="#/work-order?id=' + esc(w.id) + '">WO #' + esc(w.id) + '</a></span>' +
       '<span class="ops-issue-cell"><span class="ops-issue">' + esc(w.issue) + '</span><span class="ops-asset-sub">' + esc(w.equip) + ' · ' + esc(w.machine) + '</span></span>' +
-      '<span class="ops-who">' + esc(abbrev(w.assignee)) + '</span>' +
       '<span class="ops-due">' + esc(w.due) + '</span>' +
       '<span class="ops-status">' + SE.chip(w.status) + '</span>' +
       '<span class="ops-act"></span>' +
