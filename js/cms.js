@@ -42,10 +42,10 @@
     { value: 'pt', label: 'Portuguese (Português)' },
   ];
 
-  var CMS_POST_AS = [
-    { value: 'news',   label: 'News & updates feed only' },
-    { value: 'banner', label: 'Site-wide banner only' },
-    { value: 'both',   label: 'News feed + banner' },
+  var CMS_POST_TO = [
+    { value: 'kb',     label: 'Knowledge base article' },
+    { value: 'banner', label: 'Site-wide banner' },
+    { value: 'news',   label: 'News & updates feed' },
   ];
 
   var SEED = [
@@ -125,7 +125,7 @@
     SUBTYPES: CMS_SUBTYPES,
     PRIORITIES: CMS_PRIORITIES,
     LANGUAGES: CMS_LANGUAGES,
-    POST_AS: CMS_POST_AS,
+    POST_TO: CMS_POST_TO,
     esc: esc,
 
     getArticles: function (status) {
