@@ -500,10 +500,10 @@ function _kbCmsView(el, p) {
     if (!text) return '';
     var lines = text.split('\n');
     var html = '';
-    var inUl = false, inOl = false;
+    var inUl = false, inOl = false, olN = 0;
     function closeLists() {
       if (inUl) { html += '</ul>'; inUl = false; }
-      if (inOl) { html += '</ol>'; inOl = false; }
+      if (inOl) { html += '</ol>'; inOl = false; olN = 0; }
     }
     function inlineFmt(s) {
       return s.replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>');
@@ -511,13 +511,14 @@ function _kbCmsView(el, p) {
     lines.forEach(function (line) {
       var t = line.trim();
       if (/^[-*]\s/.test(t)) {
-        if (inOl) { html += '</ol>'; inOl = false; }
+        if (inOl) { html += '</ol>'; inOl = false; olN = 0; }
         if (!inUl) { html += '<ul class="ar-list">'; inUl = true; }
         html += '<li>' + inlineFmt(esc(t.replace(/^[-*]\s+/, ''))) + '</li>';
       } else if (/^\d+\.\s/.test(t)) {
         if (inUl) { html += '</ul>'; inUl = false; }
-        if (!inOl) { html += '<ol class="ar-list">'; inOl = true; }
-        html += '<li>' + inlineFmt(esc(t.replace(/^\d+\.\s+/, ''))) + '</li>';
+        if (!inOl) { html += '<ol class="ar-steps">'; inOl = true; olN = 0; }
+        olN++;
+        html += '<li><span class="ar-n">' + olN + '</span>' + inlineFmt(esc(t.replace(/^\d+\.\s+/, ''))) + '</li>';
       } else {
         closeLists();
         if (t) html += '<p>' + inlineFmt(esc(t)) + '</p>';
