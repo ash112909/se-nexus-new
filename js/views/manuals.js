@@ -16,12 +16,16 @@ SE.views.manuals = function (el, p) {
   var LANGS = [['any', 'All languages'], ['en', 'English'], ['es', 'Spanish']];
   var LANG = { en: 'English', es: 'Spanish' };
   var FORMAT = { text: 'Text', scan: 'Scanned', mixed: 'Mixed' };
+  var supMap = {};
+  D.manuals.forEach(function (d) { var mc = D.machines[d.machine]; if (mc && !supMap[mc.supplier]) supMap[mc.supplier] = mc.make || mc.supplier; });
+  var SUPS = [['any', 'All suppliers']].concat(Object.keys(supMap).sort().map(function (s) { return [s, supMap[s]]; }));
   var S = SE.state.search || (SE.state.search = {});
-  var mem = S.manuals || (S.manuals = { q: '', m: 'all', type: null, lang: 'any' });
-  var fromUrl = p.m != null || p.type != null || p.lang != null || p.q != null;
+  var mem = S.manuals || (S.manuals = { q: '', m: 'all', type: null, lang: 'any', sup: 'any' });
+  var fromUrl = p.m != null || p.type != null || p.lang != null || p.q != null || p.sup != null;
   var m = D.machines[p.m] ? p.m : fromUrl ? 'all' : (mem.m || 'all');
   var type = TYPES.indexOf(p.type) >= 0 ? p.type : fromUrl ? null : mem.type;
   var lang = LANG[p.lang] ? p.lang : fromUrl ? 'any' : (mem.lang || 'any');
+  var sup = supMap[p.sup] ? p.sup : fromUrl ? 'any' : (mem.sup || 'any');
   var q = p.q != null ? p.q : fromUrl ? '' : (mem.q || '');
 
   function tokens(s) { return String(s || '').toLowerCase().split(/\s+/).filter(Boolean); }
@@ -51,7 +55,8 @@ SE.views.manuals = function (el, p) {
   }
   function inMachine(d) { return m === 'all' || d.machine === m; }
   function inLang(d) { return lang === 'any' || d.language === lang; }
-  function base() { return D.manuals.filter(function (d) { return inMachine(d) && inLang(d); }).map(hit).filter(Boolean); }
+  function inSupplier(d) { return sup === 'any' || (D.machines[d.machine] && D.machines[d.machine].supplier === sup); }
+  function base() { return D.manuals.filter(function (d) { return inMachine(d) && inLang(d) && inSupplier(d); }).map(hit).filter(Boolean); }
   function pick() { return base().filter(function (h) { return !type || h.doc.type === type; }); }
   function machSel() {
     return '<select id="mw-m-sel" aria-label="Machine">' +
@@ -70,6 +75,11 @@ SE.views.manuals = function (el, p) {
   function langSel() {
     return '<select id="mw-lang-sel" aria-label="Language">' +
       LANGS.map(function (l) { return '<option value="' + esc(l[0]) + '"' + (lang === l[0] ? ' selected' : '') + '>' + esc(l[1]) + '</option>'; }).join('') +
+      '</select>' + icon('angle-small-down');
+  }
+  function supSel() {
+    return '<select id="mw-sup-sel" aria-label="Supplier">' +
+      SUPS.map(function (s) { return '<option value="' + esc(s[0]) + '"' + (sup === s[0] ? ' selected' : '') + '>' + esc(s[1]) + '</option>'; }).join('') +
       '</select>' + icon('angle-small-down');
   }
   function secLabel(s) { var n = /^(\d+(?:\.\d+)*)\s/.exec(s.title); return (n ? 'Section ' + n[1] : s.title) + ' · page ' + s.page; }
@@ -107,18 +117,20 @@ SE.views.manuals = function (el, p) {
     body: '<section class="sec mw" aria-label="Documents">' +
       '<div class="sx-bar">' +
         '<div class="search page-search" role="search"><label class="sr-only" for="mw-q">Search manuals</label>' + icon('search') + '<input type="text" id="mw-q" value="' + esc(q) + '" placeholder="Search manuals by title or section" autocomplete="off" enterkeyhint="search">' + '<button type="button" class="sx-x" data-qx aria-label="Clear search"' + (q ? '' : ' hidden') + '>' + icon('cross-small') + '</button></div>' +
+        '<div class="flt-sel" id="mw-sup-wrap">' + supSel() + '</div>' +
         '<div class="flt-sel" id="mw-m-wrap">' + machSel() + '</div>' +
         '<div class="flt-sel" id="mw-type-wrap">' + typeSel() + '</div>' +
         '<div class="flt-sel" id="mw-lang-wrap">' + langSel() + '</div>' +
       '</div>' +
       '<div id="mw-list">' + list() + '</div></section>',
   });
-  function save() { mem.q = q; mem.m = m; mem.type = type; mem.lang = lang; SE.save(); }
+  function save() { mem.q = q; mem.m = m; mem.type = type; mem.lang = lang; mem.sup = sup; SE.save(); }
   function sync() {
-    var h = []; if (m !== 'all') h.push('m=' + m); if (type) h.push('type=' + type); if (lang !== 'any') h.push('lang=' + lang); if (q.trim()) h.push('q=' + encodeURIComponent(q.trim()));
+    var h = []; if (sup !== 'any') h.push('sup=' + sup); if (m !== 'all') h.push('m=' + m); if (type) h.push('type=' + type); if (lang !== 'any') h.push('lang=' + lang); if (q.trim()) h.push('q=' + encodeURIComponent(q.trim()));
     history.replaceState(null, '', '#/manuals' + (h.length ? '?' + h.join('&') : ''));
   }
   function render() {
+    el.querySelector('#mw-sup-sel').value = sup;
     el.querySelector('#mw-m-sel').value = m;
     el.querySelector('#mw-type-sel').innerHTML = typeOpts();
     el.querySelector('#mw-lang-sel').value = lang;
@@ -133,6 +145,11 @@ SE.views.manuals = function (el, p) {
   });
   var searchIcon = el.querySelector('.sx-bar .search .i');
   if (searchIcon) searchIcon.addEventListener('click', function () { q = input.value; render(); });
+  el.querySelector('#mw-sup-sel').addEventListener('change', function (e) {
+    sup = e.target.value;
+    if (type && !base().some(function (h) { return h.doc.type === type; })) type = null;
+    render();
+  });
   el.querySelector('#mw-m-sel').addEventListener('change', function (e) {
     m = e.target.value;
     if (type && !base().some(function (h) { return h.doc.type === type; })) type = null;
@@ -148,7 +165,7 @@ SE.views.manuals = function (el, p) {
     var t = e.target.closest('button');
     if (!t || !t.closest('.mw')) return;
     if (t.hasAttribute('data-qx')) { q = ''; input.value = ''; render(); input.focus(); return; }
-    if (t.hasAttribute('data-clear')) { m = 'all'; type = null; lang = 'any'; q = ''; input.value = ''; render(); }
+    if (t.hasAttribute('data-clear')) { m = 'all'; type = null; lang = 'any'; sup = 'any'; q = ''; input.value = ''; render(); }
   });
   return function () { clearTimeout(timer); s.cleanup(); };
 };
