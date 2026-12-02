@@ -13,6 +13,8 @@ function _kbManageList(el, p) {
   var cms = SE.cms;
   var filter = p.filter || 'all';
   var now = new Date();
+  var FILTERS = [['all','All'],['published','Published'],['draft','Draft'],['scheduled','Scheduled'],['expired','Expired']];
+  var STATUS_TONE = { published: 'warning', draft: 'neutral', scheduled: 'info', expired: 'danger' };
 
   function getStatus(a) {
     if (a.status === 'draft') return 'draft';
@@ -21,111 +23,61 @@ function _kbManageList(el, p) {
     return 'published';
   }
 
-  var all = cms.getArticles('all');
-  var counts = { all: all.length, published: 0, draft: 0, scheduled: 0, expired: 0 };
-  all.forEach(function (a) { var st = getStatus(a); if (counts[st] !== undefined) counts[st]++; });
+  function render() {
+    var all = cms.getArticles('all');
+    var c = { all: all.length, published: 0, draft: 0, scheduled: 0, expired: 0 };
+    all.forEach(function (a) { var st = getStatus(a); if (c[st] !== undefined) c[st]++; });
+    var filtered = filter === 'all' ? all : all.filter(function (a) { return getStatus(a) === filter; });
 
-  var filtered = filter === 'all' ? all : all.filter(function (a) { return getStatus(a) === filter; });
+    el.querySelector('#kbcms-seg').innerHTML = UI.seg('Status', FILTERS.map(function (f) { return [f[0], f[1], c[f[0]]]; }), filter);
 
-  function filterTabs() {
-    return [['all','All'],['published','Published'],['draft','Draft'],['scheduled','Scheduled'],['expired','Expired']].map(function (pair) {
-      return '<button type="button" class="kbcms-ftab' + (filter === pair[0] ? ' active' : '') + '" data-cms-filter="' + esc(pair[0]) + '">' +
-        esc(pair[1]) + '<span class="kbcms-count">' + (counts[pair[0]] || 0) + '</span></button>';
-    }).join('');
-  }
-
-  function articleRows() {
     if (!filtered.length) {
-      return '<div class="kbcms-empty">No ' + (filter === 'all' ? '' : filter + ' ') + 'articles yet.</div>';
+      el.querySelector('#kbcms-list').innerHTML = UI.empty({ icon: 'document', tone: 'neutral',
+        title: 'No ' + (filter === 'all' ? '' : filter + ' ') + 'articles yet',
+        text: filter === 'all' ? 'Create the first article for your fleet.' : 'Nothing in this filter.' });
+      return;
     }
-    return filtered.map(function (a) {
+
+    var cols = [['Article'], ['Status', 'nowrap'], ['Type', 'nowrap'], ['Priority', 'nowrap'], ['Posted by', 'nowrap'], ['', 'nowrap']];
+    var rows = filtered.map(function (a) {
       var status = getStatus(a);
       var tm = cms.TYPES[a.type] || cms.TYPES.notice;
-      var pri = cms.PRIORITIES.find(function (p) { return p.value === a.priority; }) || cms.PRIORITIES[2];
-      return '<div class="kbcms-row" data-cms-edit="' + esc(a.id) + '">' +
-        '<div class="kbcms-row-icon" style="background:' + esc(tm.bg) + ';color:' + esc(tm.color) + ';">' + icon('document') + '</div>' +
-        '<div class="kbcms-row-body">' +
-          '<div class="kbcms-row-title">' + esc(a.title) + '</div>' +
-          '<div class="kbcms-row-meta">' +
-            '<span class="kbcms-chip kbcms-status-' + esc(status) + '">' + status.charAt(0).toUpperCase() + status.slice(1) + '</span>' +
-            '<span class="kbcms-chip" style="background:' + esc(pri.bg) + ';color:' + esc(pri.color) + ';">' + esc(pri.label) + '</span>' +
-            '<span class="kbcms-chip" style="background:' + esc(tm.bg) + ';color:' + esc(tm.color) + ';">' + esc(tm.label) + '</span>' +
-            (a.banner ? '<span class="kbcms-chip" style="background:#FFFBEB;color:#111318;">' + icon('megaphone') + ' Banner</span>' : '') +
-            (a.orderMsg ? '<span class="kbcms-chip" style="background:#EFF4FB;color:#111318;">Order msg</span>' : '') +
-            (a.showOnOrders ? '<span class="kbcms-chip" style="background:#EEEDFE;color:#534AB7;">Supplier msg</span>' : '') +
-            '<span>By ' + esc(a.poster || 'Unknown') + '</span>' +
-            (a.postedDate ? '<span>' + esc(a.postedDate) + '</span>' : '') +
-            (a.expiryDate ? '<span>Expires ' + esc(a.expiryDate) + '</span>' : '') +
-          '</div>' +
-        '</div>' +
-        '<div class="kbcms-row-actions" data-cms-row-actions>' +
-          '<button class="kbcms-btn-ghost kbcms-btn-sm" data-cms-edit="' + esc(a.id) + '" title="Edit">' + icon('pencil') + '</button>' +
-          '<button class="kbcms-btn-danger kbcms-btn-sm" data-cms-delete="' + esc(a.id) + '" title="Delete">' + icon('trash') + '</button>' +
-        '</div>' +
-      '</div>';
-    }).join('');
+      var pri = cms.PRIORITIES.find(function (pr) { return pr.value === a.priority; }) || cms.PRIORITIES[2];
+      return [
+        '<b>' + esc(a.title) + '</b>' + (a.summary ? '<span class="sub">' + esc(a.summary.slice(0, 70) + (a.summary.length > 70 ? '…' : '')) + '</span>' : ''),
+        SE.chip(status.charAt(0).toUpperCase() + status.slice(1), STATUS_TONE[status] || 'neutral'),
+        '<span style="background:' + esc(tm.bg) + ';color:' + esc(tm.color) + ';padding:2px 8px;border-radius:6px;font-size:11px;font-weight:600;">' + esc(tm.label) + '</span>',
+        esc(pri.label),
+        esc(a.poster || '') + (a.postedDate ? '<span class="sub">' + esc(a.postedDate) + '</span>' : ''),
+        '<div style="display:flex;gap:6px;justify-content:flex-end;">' +
+          '<button class="btn btn-secondary" style="height:32px;padding:0 10px;" data-cms-edit="' + esc(a.id) + '" aria-label="Edit">' + icon('pencil') + '</button>' +
+          '<button class="btn btn-danger" style="height:32px;padding:0 10px;" data-cms-delete="' + esc(a.id) + '" aria-label="Delete">' + icon('trash') + '</button>' +
+        '</div>',
+      ];
+    });
+    el.querySelector('#kbcms-list').innerHTML = UI.table(cols, rows, {
+      rowAttrs: function (i) { return 'data-row="' + esc(filtered[i].id) + '" tabindex="0"'; }
+    });
   }
-
-  var manageBody =
-    '<style>' +
-    '.kbcms-hdr{padding:0 0 16px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;}' +
-    '.kbcms-hdr-title{font-size:17px;font-weight:700;color:var(--ink);}' +
-    '.kbcms-hdr-sub{font-size:12px;color:var(--ink-muted);margin-top:2px;}' +
-    '.kbcms-btn-primary{display:inline-flex;align-items:center;gap:6px;padding:7px 16px;background:var(--ink);color:var(--paper);border:none;border-radius:10px;font-size:12px;font-weight:600;font-family:inherit;cursor:pointer;transition:background .15s;}' +
-    '.kbcms-btn-ghost{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;background:var(--surface);color:var(--ink);border:1.5px solid #E2DDD8;border-radius:10px;font-size:12px;font-weight:500;font-family:inherit;cursor:pointer;transition:all .15s;}' +
-    '.kbcms-btn-ghost:hover{background:#F5F2EE;border-color:#C8C3BC;}' +
-    '.kbcms-btn-danger{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;background:#FEE2E2;color:#B91C1C;border:1.5px solid #FCA5A5;border-radius:10px;font-size:12px;font-weight:600;font-family:inherit;cursor:pointer;transition:all .15s;}' +
-    '.kbcms-btn-sm{padding:5px 9px;}' +
-    '.kbcms-filter-bar{display:flex;align-items:center;gap:8px;padding:12px 0;border-bottom:1px solid #E8E4DF;flex-wrap:wrap;margin-bottom:16px;}' +
-    '.kbcms-ftab{padding:5px 13px;border-radius:20px;font-size:12px;font-weight:500;cursor:pointer;border:1.5px solid transparent;color:var(--ink-muted);background:transparent;transition:all .15s;}' +
-    '.kbcms-ftab.active{background:#111318;color:#FFFFFF;border-color:#111318;}' +
-    '.kbcms-ftab:hover:not(.active){background:#F5F2EE;border-color:#E2DDD8;}' +
-    '.kbcms-count{font-size:10px;font-weight:700;background:var(--surface-raised);color:var(--ink-muted);border-radius:10px;padding:1px 6px;margin-left:3px;}' +
-    '.kbcms-row{background:var(--surface);border:1px solid #E8E4DF;border-radius:14px;padding:15px 18px;display:flex;align-items:flex-start;gap:14px;cursor:pointer;transition:border-color .15s,box-shadow .15s;margin-bottom:8px;}' +
-    '.kbcms-row:hover{border-color:#C8C3BC;box-shadow:0 2px 8px rgba(0,0,0,.05);}' +
-    '.kbcms-row-icon{width:36px;height:36px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;}' +
-    '.kbcms-row-body{flex:1;min-width:0;}' +
-    '.kbcms-row-title{font-size:13px;font-weight:600;color:var(--ink);margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}' +
-    '.kbcms-row-meta{font-size:11px;color:var(--ink-muted);display:flex;align-items:center;gap:8px;flex-wrap:wrap;}' +
-    '.kbcms-row-actions{display:flex;gap:6px;flex-shrink:0;}' +
-    '.kbcms-chip{display:inline-flex;align-items:center;gap:3px;padding:2px 7px;border-radius:6px;font-size:10px;font-weight:600;}' +
-    '.kbcms-status-published{background:#FEF3C7;color:#111318;}' +
-    '.kbcms-status-draft{background:var(--surface-raised);color:var(--ink-muted);}' +
-    '.kbcms-status-scheduled{background:#FEF3C7;color:#111318;}' +
-    '.kbcms-status-expired{background:#FEE2E2;color:#B91C1C;}' +
-    '.kbcms-empty{text-align:center;padding:40px;color:var(--ink-muted);font-size:13px;}' +
-    '</style>' +
-    '<div class="kbcms-hdr">' +
-      '<div><div class="kbcms-hdr-title">Manage Articles</div><div class="kbcms-hdr-sub">Fleet news, notices and site-wide banners</div></div>' +
-      '<div style="display:flex;gap:8px;">' +
-        '<button class="kbcms-btn-ghost" data-kb-tab="library">Back to library</button>' +
-        '<button class="kbcms-btn-primary" data-cms-new>' + icon('plus-small') + ' New article</button>' +
-      '</div>' +
-    '</div>' +
-    '<div class="kbcms-filter-bar">' + filterTabs() + '</div>' +
-    '<div id="kbcms-list">' + articleRows() + '</div>';
 
   var s = SE.shell(el, {
     nav: 'kb', title: 'Knowledge Base', crumbs: [['Home', 'home'], ['Knowledge Base', 'kb']],
     sub: 'Manage articles',
-    body: '<section class="sec" style="padding-top:4px;">' + manageBody + '</section>',
+    actions: '<button class="btn btn-secondary" data-kb-back>' + icon('arrow-small-left') + 'Library</button>' +
+             '<button class="btn btn-primary" data-cms-new>' + icon('plus-small') + 'New article</button>',
+    body: '<section class="sec"><div id="kbcms-seg" style="margin-bottom:16px;"></div><div id="kbcms-list"></div></section>',
   });
+  render();
 
   el.addEventListener('click', function (e) {
-    var t = e.target.closest('button, [data-cms-edit]');
+    var t = e.target.closest('button, tr[data-row]');
     if (!t) return;
-
-    if (t.hasAttribute('data-kb-tab')) {
-      SE.go('kb');
-      return;
-    }
-    if (t.hasAttribute('data-cms-new')) {
-      SE.go('kb', { params: { tab: 'edit' } });
-      return;
-    }
-    if (t.hasAttribute('data-cms-filter')) {
-      SE.go('kb', { params: { tab: 'manage', filter: t.dataset.cmsFilter } });
-      return;
+    if (t.hasAttribute('data-kb-back')) { SE.go('kb'); return; }
+    if (t.hasAttribute('data-cms-new')) { SE.go('kb', { params: { tab: 'edit' } }); return; }
+    if (t.dataset.seg !== undefined) {
+      filter = t.dataset.seg;
+      history.replaceState(null, '', '#/kb?tab=manage' + (filter !== 'all' ? '&filter=' + filter : ''));
+      render(); return;
     }
     if (t.hasAttribute('data-cms-delete')) {
       e.stopPropagation();
@@ -133,26 +85,23 @@ function _kbManageList(el, p) {
       (function () {
         var dlg = UI.dialog({
           title: 'Delete article',
-          body: '<p style="font-size:13px;color:var(--ink-muted);">This will permanently remove the article. This cannot be undone.</p>',
+          body: '<p style="font-size:14px;color:var(--muted);">This will permanently remove the article. This cannot be undone.</p>',
           foot: '<button type="button" class="btn btn-secondary" data-dlg-close>Cancel</button>' +
-                '<button type="button" class="btn" style="background:#FEE2E2;color:#B91C1C;border:none;" id="kbcms-confirm-del">Delete</button>',
+                '<button type="button" class="btn btn-danger" id="kbcms-confirm-del">Delete</button>',
         });
         dlg.el.querySelector('#kbcms-confirm-del').addEventListener('click', function () {
-          SE.cms.deleteArticle(did); dlg.close(); SE.go('kb', { params: { tab: 'manage', filter: filter } });
+          SE.cms.deleteArticle(did); dlg.close(); render();
         });
       }());
       return;
     }
-    if (t.hasAttribute('data-cms-edit')) {
-      var eid = t.dataset.cmsEdit;
-      SE.go('kb', { params: { tab: 'edit', id: eid } });
-      return;
-    }
-    // row click (not on action buttons)
-    var row = e.target.closest('.kbcms-row');
-    if (row && row.dataset.cmsEdit && !e.target.closest('[data-cms-row-actions]')) {
-      SE.go('kb', { params: { tab: 'edit', id: row.dataset.cmsEdit } });
-    }
+    if (t.hasAttribute('data-cms-edit')) { SE.go('kb', { params: { tab: 'edit', id: t.dataset.cmsEdit } }); return; }
+    if (t.dataset.row) { SE.go('kb', { params: { tab: 'edit', id: t.dataset.row } }); }
+  });
+
+  el.addEventListener('keydown', function (e) {
+    var r = e.target.closest && e.target.closest('tr[data-row]');
+    if (r && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); SE.go('kb', { params: { tab: 'edit', id: r.dataset.row } }); }
   });
 
   return s.cleanup;
@@ -184,156 +133,105 @@ function _kbManageEdit(el, p) {
       return '<option value="' + esc(l.id) + '"' + ((a.locations || []).indexOf(l.id) >= 0 ? ' selected' : '') + '>' + esc(l.name) + '</option>';
     }).join('');
 
+  function panel(hdr, body) {
+    return '<div style="background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow:hidden;margin-bottom:16px;">' +
+      '<div style="padding:12px 18px;border-bottom:1px solid var(--line);font-size:12px;font-weight:700;color:var(--ink);display:flex;align-items:center;gap:6px;">' + hdr + '</div>' +
+      '<div style="padding:16px;display:flex;flex-direction:column;gap:14px;">' + body + '</div>' +
+    '</div>';
+  }
+  function fr(label, ctrl) { return '<div class="form-row"><label>' + label + '</label>' + ctrl + '</div>'; }
+  function inp(id, type, placeholder, value) {
+    return '<div class="control"><input id="' + id + '" type="' + (type || 'text') + '" placeholder="' + esc(placeholder || '') + '" value="' + esc(value || '') + '"/></div>';
+  }
+  function sel(id, opts) { return '<div class="control"><select id="' + id + '">' + opts + '</select></div>'; }
+  function area(id, placeholder, value) {
+    return '<div class="control area"><textarea id="' + id + '" rows="8" placeholder="' + esc(placeholder || '') + '">' + esc(value || '') + '</textarea></div>';
+  }
+  function chkRow(id, label, checked) {
+    return '<label style="display:flex;align-items:center;gap:8px;font-size:14px;cursor:pointer;">' +
+      '<input type="checkbox" id="' + id + '"' + (checked ? ' checked' : '') + ' style="width:16px;height:16px;accent-color:var(--ink);cursor:pointer;"/>' + label + '</label>';
+  }
+
   var editorBody =
-    '<style>' +
-    '.kbcms-editor-grid{display:grid;grid-template-columns:1fr 340px;gap:20px;align-items:start;padding:4px 0 40px;}' +
-    '@media(max-width:760px){.kbcms-editor-grid{grid-template-columns:1fr;}}' +
-    '.kbcms-panel{background:var(--surface);border:1px solid #E8E4DF;border-radius:16px;overflow:hidden;margin-bottom:14px;box-shadow:0 1px 3px rgba(0,0,0,.04);}' +
-    '.kbcms-panel-hdr{padding:13px 18px;border-bottom:1px solid #F0ECE8;font-size:12px;font-weight:700;color:var(--ink);display:flex;align-items:center;gap:6px;}' +
-    '.kbcms-panel-body{padding:16px;display:flex;flex-direction:column;gap:14px;}' +
-    '.kbcms-field{display:flex;flex-direction:column;gap:5px;}' +
-    '.kbcms-label{font-size:11px;font-weight:700;color:#5A5F6E;text-transform:uppercase;letter-spacing:.7px;}' +
-    '.kbcms-input{width:100%;height:40px;padding:0 12px;border:1.5px solid #E2DDD8;border-radius:12px;font-size:13px;font-family:inherit;color:var(--ink);outline:none;background:var(--surface);box-sizing:border-box;transition:border-color .15s,box-shadow .15s;}' +
-    '.kbcms-input:focus{border-color:#111318;box-shadow:0 0 0 3px rgba(244,168,0,0.12);}' +
-    '.kbcms-textarea{width:100%;padding:11px 12px;border:1.5px solid #E2DDD8;border-radius:12px;font-size:13px;font-family:inherit;color:var(--ink);outline:none;resize:vertical;min-height:120px;line-height:1.6;background:var(--surface);box-sizing:border-box;transition:border-color .15s,box-shadow .15s;}' +
-    '.kbcms-textarea:focus{border-color:#111318;box-shadow:0 0 0 3px rgba(244,168,0,0.12);}' +
-    '.kbcms-select{width:100%;height:40px;padding:0 12px;border:1.5px solid #E2DDD8;border-radius:12px;font-size:13px;font-family:inherit;color:var(--ink);outline:none;background:var(--surface);cursor:pointer;box-sizing:border-box;transition:border-color .15s,box-shadow .15s;}' +
-    '.kbcms-select:focus{border-color:#111318;box-shadow:0 0 0 3px rgba(244,168,0,0.12);}' +
-    '.kbcms-row-2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}' +
-    '.kbcms-post-toggle{display:flex;flex-direction:column;gap:5px;}' +
-    '.kbcms-post-opt{display:flex;align-items:center;gap:8px;padding:10px 12px;border:1.5px solid #E2DDD8;border-radius:12px;cursor:pointer;font-size:12px;color:var(--ink);transition:all .15s;}' +
-    '.kbcms-post-opt:hover{border-color:#C8C3BC;background:#FAFAF8;}' +
-    '.kbcms-post-opt.active{border-color:#111318;background:#FFFBF2;}' +
-    '.kbcms-banner-preview{padding:9px 14px;display:flex;align-items:center;gap:8px;font-size:12px;font-weight:500;border-radius:10px;margin-top:4px;background:#FFFBEB;border:1.5px solid #B45309;color:#B45309;}' +
-    '.kbcms-action-bar{display:flex;align-items:center;gap:8px;padding:14px 0;border-top:1px solid #E8E4DF;margin-top:4px;}' +
-    '.kbcms-btn-primary{display:inline-flex;align-items:center;gap:6px;padding:7px 16px;background:var(--ink);color:var(--paper);border:none;border-radius:10px;font-size:12px;font-weight:600;font-family:inherit;cursor:pointer;transition:background .15s;}' +
-    '.kbcms-btn-ghost{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;background:var(--surface);color:var(--ink);border:1.5px solid #E2DDD8;border-radius:10px;font-size:12px;font-weight:500;font-family:inherit;cursor:pointer;transition:all .15s;}' +
-    '.kbcms-btn-ghost:hover{background:#F5F2EE;border-color:#C8C3BC;}' +
-    '.kbcms-toggle-row{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--ink);}' +
-    '.kbcms-toggle-row input[type=checkbox]{width:14px;height:14px;cursor:pointer;accent-color:var(--ink);}' +
-    '.kbcms-order-msg-box{padding:12px;background:var(--surface-raised);border-radius:10px;display:flex;flex-direction:column;gap:10px;}' +
-    '</style>' +
-    '<div class="kbcms-editor-grid">' +
+    '<div style="display:grid;grid-template-columns:1fr 340px;gap:20px;align-items:start;padding:4px 0 40px;">' +
       /* left column */
       '<div>' +
-        '<div class="kbcms-panel">' +
-          '<div class="kbcms-panel-hdr">' + icon('document') + ' Article content</div>' +
-          '<div class="kbcms-panel-body">' +
-            '<div class="kbcms-field"><label class="kbcms-label" for="kbcms-f-title">Title *</label>' +
-              '<input class="kbcms-input" id="kbcms-f-title" placeholder="Headline — clear and specific" value="' + esc(a.title) + '"/></div>' +
-            '<div class="kbcms-field"><label class="kbcms-label" for="kbcms-f-summary">Summary / teaser</label>' +
-              '<input class="kbcms-input" id="kbcms-f-summary" placeholder="One-sentence description shown in the news feed" value="' + esc(a.summary) + '"/></div>' +
-            '<div class="kbcms-field"><label class="kbcms-label" for="kbcms-f-body">Body *</label>' +
-              '<textarea class="kbcms-textarea" id="kbcms-f-body" rows="8" placeholder="Full article content…">' + esc(a.body) + '</textarea></div>' +
-            '<div class="kbcms-field"><label class="kbcms-label" for="kbcms-f-tags">Tags <span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--ink-muted);">(comma-separated)</span></label>' +
-              '<input class="kbcms-input" id="kbcms-f-tags" placeholder="e.g. hydraulics, safety, toyota" value="' + esc((a.tags || []).join(', ')) + '"/></div>' +
-          '</div>' +
-        '</div>' +
-        /* Order messages panel */
-        '<div class="kbcms-panel">' +
-          '<div class="kbcms-panel-hdr">' + icon('receipt') + ' Transactional messages</div>' +
-          '<div class="kbcms-panel-body">' +
-            '<div class="kbcms-order-msg-box">' +
-              '<div class="kbcms-label" style="margin-bottom:0;">Fleet order message</div>' +
-              '<label class="kbcms-toggle-row">' +
-                '<input type="checkbox" id="kbcms-f-ordermsg"' + (a.orderMsg ? ' checked' : '') + '/>' +
-                'Show this article as a message on the checkout order summary' +
-              '</label>' +
-              '<div id="kbcms-ordermsg-opts"' + (a.orderMsg ? '' : ' hidden') + '>' +
-                '<div class="kbcms-field">' +
-                  '<label class="kbcms-label" for="kbcms-f-placement">Placement</label>' +
-                  '<select class="kbcms-select" id="kbcms-f-placement">' +
-                    '<option value="top"' + (a.placement === 'top' ? ' selected' : '') + '>Top of order summary</option>' +
-                    '<option value="bottom"' + (a.placement === 'bottom' ? ' selected' : '') + '>Bottom of order summary (before submit)</option>' +
-                  '</select>' +
-                '</div>' +
-              '</div>' +
-            '</div>' +
-            '<div class="kbcms-order-msg-box">' +
-              '<div class="kbcms-label" style="margin-bottom:0;">Supplier order message</div>' +
-              '<label class="kbcms-toggle-row">' +
-                '<input type="checkbox" id="kbcms-f-showonorders"' + (a.showOnOrders ? ' checked' : '') + '/>' +
-                'Show this as a supplier message on orders containing this vendor' +
-              '</label>' +
-              '<div id="kbcms-supplier-opts"' + (a.showOnOrders ? '' : ' hidden') + '>' +
-                '<div class="kbcms-field">' +
-                  '<label class="kbcms-label" for="kbcms-f-vendorname">Vendor name (must match supplier exactly)</label>' +
-                  '<input class="kbcms-input" id="kbcms-f-vendorname" placeholder="e.g. JLG, Skyjack" value="' + esc(a.vendorName || '') + '"/>' +
-                '</div>' +
-              '</div>' +
+        panel(icon('document') + ' Article content',
+          fr('Title *', inp('kbcms-f-title', 'text', 'Headline — clear and specific', a.title)) +
+          fr('Summary / teaser', inp('kbcms-f-summary', 'text', 'One-sentence description shown in the news feed', a.summary)) +
+          fr('Body *', area('kbcms-f-body', 'Full article content…', a.body)) +
+          fr('Tags (comma-separated)', inp('kbcms-f-tags', 'text', 'e.g. hydraulics, safety, toyota', (a.tags || []).join(', ')))
+        ) +
+        panel(icon('receipt') + ' Transactional messages',
+          '<div style="background:var(--sunken);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:10px;">' +
+            '<span style="font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;">Fleet order message</span>' +
+            chkRow('kbcms-f-ordermsg', 'Show this article as a message on the checkout order summary', a.orderMsg) +
+            '<div id="kbcms-ordermsg-opts"' + (a.orderMsg ? '' : ' hidden') + '>' +
+              fr('Placement', sel('kbcms-f-placement',
+                '<option value="top"' + (a.placement === 'top' ? ' selected' : '') + '>Top of order summary</option>' +
+                '<option value="bottom"' + (a.placement === 'bottom' ? ' selected' : '') + '>Bottom of order summary</option>'
+              )) +
             '</div>' +
           '</div>' +
-        '</div>' +
+          '<div style="background:var(--sunken);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:10px;">' +
+            '<span style="font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;">Supplier order message</span>' +
+            chkRow('kbcms-f-showonorders', 'Show as a supplier message on orders containing this vendor', a.showOnOrders) +
+            '<div id="kbcms-supplier-opts"' + (a.showOnOrders ? '' : ' hidden') + '>' +
+              fr('Vendor name (must match supplier exactly)', inp('kbcms-f-vendorname', 'text', 'e.g. JLG, Skyjack', a.vendorName || '')) +
+            '</div>' +
+          '</div>'
+        ) +
       '</div>' +
       /* right column */
       '<div>' +
-        '<div class="kbcms-panel">' +
-          '<div class="kbcms-panel-hdr">' + icon('info') + ' Classification</div>' +
-          '<div class="kbcms-panel-body">' +
-            '<div class="kbcms-field"><label class="kbcms-label" for="kbcms-f-type">Type</label>' +
-              '<select class="kbcms-select" id="kbcms-f-type">' +
-                Object.keys(cms.TYPES).map(function (v) {
-                  return '<option value="' + esc(v) + '"' + (a.type === v ? ' selected' : '') + '>' + esc(cms.TYPES[v].label) + '</option>';
-                }).join('') +
-              '</select></div>' +
-            '<div class="kbcms-field"><label class="kbcms-label" for="kbcms-f-subtype">Sub-type</label>' +
-              '<select class="kbcms-select" id="kbcms-f-subtype">' + subtypeOpts + '</select></div>' +
-            '<div class="kbcms-field"><label class="kbcms-label" for="kbcms-f-priority">Urgency</label>' +
-              '<select class="kbcms-select" id="kbcms-f-priority">' +
-                cms.PRIORITIES.map(function (pr) {
-                  return '<option value="' + esc(pr.value) + '"' + (a.priority === pr.value ? ' selected' : '') + '>' + esc(pr.label) + '</option>';
-                }).join('') +
-              '</select></div>' +
-            '<div class="kbcms-row-2">' +
-              '<div class="kbcms-field"><label class="kbcms-label" for="kbcms-f-date">Publish date</label>' +
-                '<input class="kbcms-input" type="date" id="kbcms-f-date" value="' + esc(a.postedDate || '') + '"/></div>' +
-              '<div class="kbcms-field"><label class="kbcms-label" for="kbcms-f-expiry">Expiry date</label>' +
-                '<input class="kbcms-input" type="date" id="kbcms-f-expiry" value="' + esc(a.expiryDate || '') + '"/></div>' +
-            '</div>' +
-            '<div class="kbcms-field"><label class="kbcms-label" for="kbcms-f-language">Language</label>' +
-              '<select class="kbcms-select" id="kbcms-f-language">' +
-                cms.LANGUAGES.map(function (l) {
-                  return '<option value="' + esc(l.value) + '"' + (a.language === l.value ? ' selected' : '') + '>' + esc(l.label) + '</option>';
-                }).join('') +
-              '</select></div>' +
-            '<div class="kbcms-field"><label class="kbcms-label" for="kbcms-f-locations">Locations</label>' +
-              '<select class="kbcms-select" id="kbcms-f-locations">' + locationOpts + '</select></div>' +
+        panel(icon('info') + ' Classification',
+          fr('Type', sel('kbcms-f-type',
+            Object.keys(cms.TYPES).map(function (v) {
+              return '<option value="' + esc(v) + '"' + (a.type === v ? ' selected' : '') + '>' + esc(cms.TYPES[v].label) + '</option>';
+            }).join('')
+          )) +
+          fr('Sub-type', sel('kbcms-f-subtype', subtypeOpts)) +
+          fr('Urgency', sel('kbcms-f-priority',
+            cms.PRIORITIES.map(function (pr) {
+              return '<option value="' + esc(pr.value) + '"' + (a.priority === pr.value ? ' selected' : '') + '>' + esc(pr.label) + '</option>';
+            }).join('')
+          )) +
+          '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">' +
+            fr('Publish date', inp('kbcms-f-date', 'date', '', a.postedDate || '')) +
+            fr('Expiry date', inp('kbcms-f-expiry', 'date', '', a.expiryDate || '')) +
           '</div>' +
-        '</div>' +
-        '<div class="kbcms-panel">' +
-          '<div class="kbcms-panel-hdr">' + icon('envelope') + ' Post as</div>' +
-          '<div class="kbcms-panel-body">' +
-            '<div class="kbcms-post-toggle" id="kbcms-post-toggle">' +
-              cms.POST_AS.map(function (opt) {
-                return '<button type="button" class="kbcms-post-opt' + (a.postAs === opt.value ? ' active' : '') + '" data-post-as="' + esc(opt.value) + '">' +
-                  esc(opt.label) + '</button>';
-              }).join('') +
-            '</div>' +
-            '<input type="hidden" id="kbcms-f-postas" value="' + esc(a.postAs) + '"/>' +
-            '<div id="kbcms-banner-opts"' + (a.postAs === 'news' ? ' hidden' : '') + '>' +
-              '<div class="kbcms-field" style="margin-top:6px;">' +
-                '<label class="kbcms-label" for="kbcms-f-banner-text">Banner text</label>' +
-                '<input class="kbcms-input" id="kbcms-f-banner-text" placeholder="Short message shown in the banner" value="' + esc(a.bannerText || a.summary || '') + '"/>' +
-              '</div>' +
-              '<label class="kbcms-toggle-row" style="margin-top:6px;">' +
-                '<input type="checkbox" id="kbcms-f-dismissible"' + (a.bannerDismissible !== false ? ' checked' : '') + '/>' +
-                'Users can dismiss banner' +
-              '</label>' +
-              '<div class="kbcms-banner-preview" id="kbcms-banner-live">' +
-                icon('megaphone') +
-                '<span id="kbcms-banner-live-text">' + esc(a.bannerText || a.summary || 'Banner preview') + '</span>' +
-              '</div>' +
-            '</div>' +
+          fr('Language', sel('kbcms-f-language',
+            cms.LANGUAGES.map(function (l) {
+              return '<option value="' + esc(l.value) + '"' + (a.language === l.value ? ' selected' : '') + '>' + esc(l.label) + '</option>';
+            }).join('')
+          )) +
+          fr('Locations', sel('kbcms-f-locations', locationOpts))
+        ) +
+        panel(icon('envelope') + ' Post as',
+          '<div style="display:flex;flex-direction:column;gap:6px;">' +
+            cms.POST_AS.map(function (opt) {
+              return '<label style="display:flex;align-items:center;gap:10px;padding:10px 14px;border:1px solid var(--line-field);border-radius:12px;cursor:pointer;font-size:14px;">' +
+                '<input type="radio" name="kbcms-postas" value="' + esc(opt.value) + '"' + (a.postAs === opt.value ? ' checked' : '') + ' style="accent-color:var(--ink);width:16px;height:16px;cursor:pointer;"/>' +
+                esc(opt.label) + '</label>';
+            }).join('') +
           '</div>' +
-        '</div>' +
+          '<input type="hidden" id="kbcms-f-postas" value="' + esc(a.postAs) + '"/>' +
+          '<div id="kbcms-banner-opts"' + (a.postAs === 'news' ? ' hidden' : '') + ' style="display:flex;flex-direction:column;gap:10px;margin-top:4px;">' +
+            fr('Banner text', inp('kbcms-f-banner-text', 'text', 'Short message shown in the banner', a.bannerText || a.summary || '')) +
+            chkRow('kbcms-f-dismissible', 'Users can dismiss banner', a.bannerDismissible !== false) +
+            '<div style="padding:10px 14px;display:flex;align-items:center;gap:8px;font-size:13px;font-weight:500;border-radius:10px;background:#FFFBEB;border:1.5px solid #B45309;color:#B45309;" id="kbcms-banner-live">' +
+              icon('megaphone') + '<span id="kbcms-banner-live-text">' + esc(a.bannerText || a.summary || 'Banner preview') + '</span>' +
+            '</div>' +
+          '</div>'
+        ) +
       '</div>' +
     '</div>' +
-    '<div class="kbcms-action-bar">' +
-      '<button class="kbcms-btn-ghost" data-cms-back>' + icon('arrow-small-left') + ' Back to articles</button>' +
+    '<div style="display:flex;align-items:center;gap:8px;padding:14px 0;border-top:1px solid var(--line);">' +
+      '<button class="btn btn-secondary" data-cms-back>' + icon('arrow-small-left') + 'Back to articles</button>' +
       '<div style="flex:1;"></div>' +
-      '<button class="kbcms-btn-ghost" data-cms-save="draft">' + icon('document') + ' Save draft</button>' +
-      '<button class="kbcms-btn-ghost" data-cms-save="scheduled">' + icon('calendar') + ' Schedule</button>' +
-      '<button class="kbcms-btn-primary" data-cms-save="published">' + icon('envelope') + ' Publish now</button>' +
+      '<button class="btn btn-secondary" data-cms-save="draft">' + icon('document') + 'Save draft</button>' +
+      '<button class="btn btn-secondary" data-cms-save="scheduled">' + icon('calendar') + 'Schedule</button>' +
+      '<button class="btn btn-primary" data-cms-save="published">' + icon('envelope') + 'Publish now</button>' +
     '</div>';
 
   var s = SE.shell(el, {
@@ -381,22 +279,22 @@ function _kbManageEdit(el, p) {
     });
   }
 
+  /* post-as radio → sync hidden field + banner opts */
+  el.addEventListener('change', function (e) {
+    var r = e.target.closest('input[type=radio][name=kbcms-postas]');
+    if (!r) return;
+    var fi = el.querySelector('#kbcms-f-postas');
+    if (fi) fi.value = r.value;
+    var bo = el.querySelector('#kbcms-banner-opts');
+    if (bo) bo.hidden = r.value === 'news';
+  });
+
   el.addEventListener('click', function (e) {
     var t = e.target.closest('button');
     if (!t) return;
 
     if (t.hasAttribute('data-cms-back')) {
       SE.go('kb', { params: { tab: 'manage' } });
-      return;
-    }
-
-    if (t.hasAttribute('data-post-as')) {
-      var val = t.dataset.postAs;
-      el.querySelectorAll('.kbcms-post-opt').forEach(function (b) { b.classList.toggle('active', b.dataset.postAs === val); });
-      var fi = el.querySelector('#kbcms-f-postas');
-      if (fi) fi.value = val;
-      var bo = el.querySelector('#kbcms-banner-opts');
-      if (bo) bo.hidden = val === 'news';
       return;
     }
 
