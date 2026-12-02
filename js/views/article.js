@@ -35,13 +35,7 @@ SE.views.article = function (el, p) {
     }).join('') + '</ol>' : '') +
   '</article>';
 
-  var side = '';
-  var man = news && news.manual ? [news.manual, 1] : art && art.manual;
-  if (man) {
-    var doc = D.manuals.find(function (d) { return d.id === man[0]; });
-    side += '<section class="card"><h2 class="od-h">' + (news ? 'Bulletin' : 'Manual') + '</h2><ul class="ar-links"><li><a href="#/manual?id=' + doc.id + '&page=' + man[1] + '"><span class="sym">' + icon('book-alt') + '</span><span><b>' + esc(doc.title) + '</b><small>Opens at page ' + man[1] + '</small></span>' + icon('angle-small-right') + '</a></li></ul></section>';
-  }
   var s = SE.shell(el, { nav: 'kb', title: x.title, crumbs: crumbs, sub: esc(kind + (m ? ' · ' + m.name : '')),
-    body: '<div class="od-grid ar-grid">' + main + (side ? '<div class="od-side">' + side + '</div>' : '') + '</div>' });
+    body: '<div class="sec" style="max-width:720px;">' + main + '</div>' });
   return s.cleanup;
 };
