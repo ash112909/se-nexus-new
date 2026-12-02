@@ -135,28 +135,34 @@ SE.views.home = function (el, p) {
 
   // ---------- recent orders & work orders table (combined PO + WO feed)
   var stopOrders = null;
-  var OPS_HEAD = '<li class="ops-head" aria-hidden="true"><span>Order</span><span>Description</span><span>Date</span><span>Status</span><span>Detail</span><span></span></li>';
+  var OPS_HEAD = '<li class="ops-head" aria-hidden="true"><span>#</span><span>Issue / Supplier</span><span>Assignee</span><span>Due</span><span>Status</span><span>Action</span></li>';
+  function abbrev(name) { if (!name) return ''; var p = name.trim().split(' '); return p.length > 1 ? p[0].charAt(0) + '. ' + p.slice(1).join(' ') : name; }
+  function priMark(priority) {
+    if (priority === 'High') return '<span class="ops-pri ops-pri-hi" aria-label="High priority">' + icon('exclamation') + '</span>';
+    if (priority === 'Medium') return '<span class="ops-pri ops-pri-med" aria-label="Medium priority">' + icon('triangle-warning') + '</span>';
+    return '<span class="ops-pri"></span>';
+  }
   function poRow(o) {
     var appr = D.approvals.find(function (a) { return a.wo === o.wo; });
     var waiting = appr && !SE.state.approved[appr.order] && !SE.state.returned[appr.order];
-    var isCharge = o.kind !== 'transfer' && o.kind !== 'pick' && o.kind !== 'local-pick';
+    var dueDate = appr && appr.needBy ? appr.needBy : o.placed;
+    var by = appr ? abbrev(appr.by) : '';
     return '<li class="ops-row">' +
-      '<span class="ops-id">' + SE.chip('PO', 'info') + ' <a class="wo-link" href="#/order?po=' + esc(o.po) + '">' + esc(o.po) + '</a>' + (o.isNew ? ' <span class="oh-new">New</span>' : '') + '</span>' +
+      '<span class="ops-id"><span class="ops-pri"></span><a class="wo-link" href="#/order?po=' + esc(o.po) + '">' + esc(o.po) + '</a>' + (o.isNew ? ' <span class="oh-new">New</span>' : '') + '</span>' +
       '<span class="ops-issue-cell"><span class="ops-issue">' + esc(o.supplier) + '</span>' + (o.wo ? '<span class="ops-asset-sub">WO #' + esc(o.wo) + '</span>' : '') + '</span>' +
-      '<span class="ops-due">' + esc(o.placed) + '</span>' +
+      '<span class="ops-who">' + esc(by) + '</span>' +
+      '<span class="ops-due">' + esc(dueDate) + '</span>' +
       '<span class="ops-status">' + (waiting ? SE.chip('Needs approval', 'warning') : SE.chip(o.status)) + '</span>' +
-      '<span class="ops-who">' + (isCharge ? SE.money(o.total) : '—') + '</span>' +
       '<span class="ops-act">' + (waiting ? '<button class="btn btn-primary btn-sm" type="button" data-approve="' + esc(appr.order) + '">Approve</button>' : '') + '</span>' +
     '</li>';
   }
   function woRow(w) {
-    var priDetail = w.priority === 'High' ? SE.chip('High', 'danger') : w.priority === 'Medium' ? SE.chip('Medium', 'warning') : '—';
     return '<li class="ops-row">' +
-      '<span class="ops-id">' + SE.chip('WO', 'neutral') + ' <a class="wo-link" href="#/work-order?id=' + esc(w.id) + '">#' + esc(w.id) + '</a></span>' +
-      '<span class="ops-issue-cell"><span class="ops-issue">' + esc(w.machine) + '</span><span class="ops-asset-sub">' + esc(w.equip) + '</span></span>' +
-      '<span class="ops-due">' + esc(w.opened) + '</span>' +
+      '<span class="ops-id">' + priMark(w.priority) + '<a class="wo-link" href="#/work-order?id=' + esc(w.id) + '">WO #' + esc(w.id) + '</a></span>' +
+      '<span class="ops-issue-cell"><span class="ops-issue">' + esc(w.issue) + '</span><span class="ops-asset-sub">' + esc(w.equip) + ' · ' + esc(w.machine) + '</span></span>' +
+      '<span class="ops-who">' + esc(abbrev(w.assignee)) + '</span>' +
+      '<span class="ops-due">' + esc(w.due) + '</span>' +
       '<span class="ops-status">' + SE.chip(w.status) + '</span>' +
-      '<span class="ops-who">' + priDetail + '</span>' +
       '<span class="ops-act"></span>' +
     '</li>';
   }
