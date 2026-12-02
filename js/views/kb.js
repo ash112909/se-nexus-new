@@ -576,16 +576,34 @@ SE.views.kb = function (el, p) {
   var date = p.date || 'all';
   var by = p.by || 'all';
   var q = p.q || '';
+  var customFrom = p.cfrom || '';
+  var customTo = p.cto || '';
 
-  function supName(machineId) {
+  function supplierId(machineId) {
     if (!machineId || !D.machines[machineId]) return null;
-    var sup = SE.supplier(D.machines[machineId].supplier);
-    return sup ? sup.name : null;
+    return D.machines[machineId].supplier || null;
   }
-  function dateGroup(d) {
-    if (!d) return null;
-    var m = d.match(/^(\w+)\s+\d+,?\s+(\d{4})$/);
-    return m ? m[1] + ' ' + m[2] : d;
+
+  function parseItemDate(str) {
+    if (!str) return null;
+    var d = new Date(/^\d{4}-\d{2}-\d{2}$/.test(str) ? str + 'T00:00:00' : str);
+    return isNaN(d.getTime()) ? null : d;
+  }
+
+  function dateInRange(dateStr) {
+    if (date === 'all') return true;
+    var d = parseItemDate(dateStr);
+    if (!d) return false;
+    var now = new Date(), today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    if (date === '30d') return d >= new Date(+today - 30 * 86400000);
+    if (date === '60d') return d >= new Date(+today - 60 * 86400000);
+    if (date === '90d') return d >= new Date(+today - 90 * 86400000);
+    if (date === 'custom') {
+      if (customFrom && d < new Date(customFrom + 'T00:00:00')) return false;
+      if (customTo   && d > new Date(customTo   + 'T23:59:59')) return false;
+      return true;
+    }
+    return true;
   }
 
   function items() {
@@ -595,23 +613,24 @@ SE.views.kb = function (el, p) {
       var tm = SE.cms.TYPES[a.type] || SE.cms.TYPES.fleet;
       return { id: a.id, kind: tm.label, title: a.title, summary: a.summary,
                meta: (a.poster || '') + (a.postedDate ? ' · ' + a.postedDate : ''),
-               dateGroup: null, by: null, isCms: true };
+               dateStr: a.postedDate || null, supplier: null, isCms: true };
     });
     return D.news.map(function (n) {
       var mc = n.machine ? SE.machine(n.machine) : null;
       return { id: n.id, kind: n.kind, title: n.title, summary: n.summary,
                meta: (mc ? mc.name + ' · ' : '') + n.date,
-               dateGroup: dateGroup(n.date), by: supName(n.machine) };
+               dateStr: n.date || null, supplier: supplierId(n.machine) };
     }).concat(D.kb.map(function (a) {
       return { id: a.id, kind: 'Article', title: a.title, summary: a.summary,
                meta: a.topic + ' · ' + a.minutes + ' min read',
-               dateGroup: null, by: supName(a.machine) };
+               dateStr: null, supplier: supplierId(a.machine) };
     })).concat(cmsItems);
   }
+
   function match(x, k) {
     if (k !== 'all' && x.kind !== k) return false;
-    if (date !== 'all' && x.dateGroup !== date) return false;
-    if (by !== 'all' && x.by !== by) return false;
+    if (date !== 'all' && !dateInRange(x.dateStr)) return false;
+    if (by !== 'all' && x.supplier !== by) return false;
     return !q.trim() || SE.hitTokens([x.title, x.summary, x.kind, x.meta].join(' '), SE.qTokens(q));
   }
 
@@ -621,18 +640,25 @@ SE.views.kb = function (el, p) {
       '</select>' + icon('angle-small-down');
   }
   function dateSel() {
-    var seen = {}, dates = [];
-    items().forEach(function (x) { if (x.dateGroup && !seen[x.dateGroup]) { seen[x.dateGroup] = 1; dates.push(x.dateGroup); } });
-    return '<select id="kb-date-sel" aria-label="Date posted"><option value="all">All dates</option>' +
-      dates.map(function (d) { return '<option value="' + esc(d) + '"' + (date === d ? ' selected' : '') + '>' + esc(d) + '</option>'; }).join('') +
+    var opts = [['all','All time'],['30d','Last 30 days'],['60d','Last 60 days'],['90d','Last 90 days'],['custom','Custom range…']];
+    return '<select id="kb-date-sel" aria-label="Date range">' +
+      opts.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (date === o[0] ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') +
       '</select>' + icon('angle-small-down');
   }
   function bySel() {
-    var seen = {}, bys = [];
-    items().forEach(function (x) { if (x.by && !seen[x.by]) { seen[x.by] = 1; bys.push(x.by); } });
-    return '<select id="kb-by-sel" aria-label="Posted by"><option value="all">All sources</option>' +
-      bys.map(function (b) { return '<option value="' + esc(b) + '"' + (by === b ? ' selected' : '') + '>' + esc(b) + '</option>'; }).join('') +
+    return '<select id="kb-by-sel" aria-label="Supplier"><option value="all">All suppliers</option>' +
+      D.suppliers.map(function (s) { return '<option value="' + esc(s.id) + '"' + (by === s.id ? ' selected' : '') + '>' + esc(s.name) + '</option>'; }).join('') +
       '</select>' + icon('angle-small-down');
+  }
+  function customRangePanel() {
+    var show = date === 'custom';
+    return '<div id="kb-custom-range" style="display:' + (show ? 'flex' : 'none') + ';align-items:flex-end;gap:12px;flex-wrap:wrap;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:4px 0 8px;">' +
+      '<div><div style="font-size:11px;font-weight:700;color:var(--muted);letter-spacing:.04em;margin-bottom:4px;">FROM</div>' +
+        '<div class="control" style="height:40px;width:170px;"><input type="date" id="kb-date-from" value="' + esc(customFrom) + '" style="font-size:13px;"/></div></div>' +
+      '<div><div style="font-size:11px;font-weight:700;color:var(--muted);letter-spacing:.04em;margin-bottom:4px;">TO</div>' +
+        '<div class="control" style="height:40px;width:170px;"><input type="date" id="kb-date-to" value="' + esc(customTo) + '" style="font-size:13px;"/></div></div>' +
+      '<button type="button" class="btn btn-primary" id="kb-date-apply">Apply</button>' +
+    '</div>';
   }
   function row(x) {
     var href = x.isCms ? '#/kb?tab=view&id=' + encodeURIComponent(x.id) : '#/article?id=' + encodeURIComponent(x.id);
@@ -659,34 +685,61 @@ SE.views.kb = function (el, p) {
         '<div class="flt-sel" id="kb-date-wrap">' + dateSel() + '</div>' +
         '<div class="flt-sel" id="kb-by-wrap">' + bySel() + '</div>' +
       '</div>' +
-      '<div id="kb-list">' + list() + '</div></section>' +
-      UI.sec('Manuals', '', '<a class="sr-browse card" href="#/manuals">' + icon('book-alt') + '<span><b>Manuals & Docs</b><small>' + D.manuals.length + ' manuals and bulletins by machine</small></span>' + icon('angle-small-right') + '</a>'),
+      '<div id="kb-custom-wrap">' + customRangePanel() + '</div>' +
+      '<div id="kb-list">' + list() + '</div></section>',
   });
   var input = el.querySelector('#kb-q');
   var stopMkt = SE.mkt ? SE.mkt.bind(el) : null;
-  function render() {
-    el.querySelector('#kb-kind-sel').value = kind;
-    el.querySelector('#kb-date-wrap').innerHTML = dateSel();
-    el.querySelector('#kb-by-wrap').innerHTML = bySel();
-    el.querySelector('#kb-list').innerHTML = list();
-    el.querySelector('#kb-feat').hidden = !!q.trim();
+
+  function updateUrl() {
     var h = [];
     if (kind !== 'all') h.push('kind=' + kind);
     if (date !== 'all') h.push('date=' + encodeURIComponent(date));
+    if (date === 'custom' && customFrom) h.push('cfrom=' + customFrom);
+    if (date === 'custom' && customTo)   h.push('cto='   + customTo);
     if (by !== 'all') h.push('by=' + encodeURIComponent(by));
     if (q.trim()) h.push('q=' + encodeURIComponent(q.trim()));
     history.replaceState(null, '', '#/kb' + (h.length ? '?' + h.join('&') : ''));
   }
+
+  function render() {
+    el.querySelector('#kb-kind-sel').value = kind;
+    el.querySelector('#kb-date-sel').value = date;
+    el.querySelector('#kb-by-wrap').innerHTML = bySel();
+    var cw = el.querySelector('#kb-custom-wrap');
+    if (cw) cw.innerHTML = customRangePanel();
+    el.querySelector('#kb-list').innerHTML = list();
+    el.querySelector('#kb-feat').hidden = !!q.trim();
+    updateUrl();
+  }
+
   el.querySelector('#kb-feat').hidden = !!q.trim();
   input.addEventListener('input', function () { q = input.value; render(); });
   el.querySelector('[data-kb-form]').addEventListener('submit', function (e) { e.preventDefault(); e.stopPropagation(); q = input.value; render(); });
   el.querySelector('#kb-kind-sel').addEventListener('change', function (e) { kind = e.target.value; render(); });
-  el.querySelector('#kb-date-sel').addEventListener('change', function (e) { date = e.target.value; render(); });
+  el.querySelector('#kb-date-sel').addEventListener('change', function (e) {
+    date = e.target.value;
+    if (date !== 'custom') { customFrom = ''; customTo = ''; render(); }
+    else {
+      var cw = el.querySelector('#kb-custom-wrap');
+      if (cw) cw.innerHTML = customRangePanel();
+    }
+  });
   el.querySelector('#kb-by-sel').addEventListener('change', function (e) { by = e.target.value; render(); });
   el.addEventListener('click', function (e) {
     var t = e.target.closest('button');
     if (!t) return;
-    if (t.hasAttribute('data-clear')) { q = ''; input.value = ''; kind = 'all'; date = 'all'; by = 'all'; render(); }
+    if (t.hasAttribute('data-clear')) {
+      q = ''; input.value = ''; kind = 'all'; date = 'all'; by = 'all'; customFrom = ''; customTo = '';
+      render();
+      return;
+    }
+    if (t.id === 'kb-date-apply') {
+      var fromEl = el.querySelector('#kb-date-from'), toEl = el.querySelector('#kb-date-to');
+      customFrom = fromEl ? fromEl.value : '';
+      customTo   = toEl   ? toEl.value   : '';
+      render();
+    }
   });
   return function () { if (stopMkt) stopMkt(); s.cleanup(); };
 };
