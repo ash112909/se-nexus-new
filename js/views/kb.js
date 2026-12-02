@@ -112,26 +112,24 @@ function _kbManageEdit(el, p) {
   var cms = SE.cms;
   var editId = p.id || null;
   var existing = editId ? cms.getArticle(editId) : null;
+  var postTo = existing ? (existing.postTo || ['kb']) : ['kb'];
   var a = existing || {
     id: 'cms-' + Date.now(), type: 'fleet', subtype: 'Operations', priority: 'medium',
-    status: 'draft', postAs: 'news',
+    status: 'draft', postTo: ['kb'],
     title: '', summary: '', body: '',
     poster: SE.data.user ? SE.data.user.short : '',
     postedDate: new Date().toISOString().slice(0, 10),
     expiryDate: '', language: 'en',
     tags: [], attachments: [], locations: ['all'],
     banner: false, bannerDismissible: true, bannerText: '',
-    orderMsg: false, placement: '', showOnOrders: false, vendorName: '',
+    notifyAll: false,
   };
 
-  var tm = cms.TYPES[a.type] || cms.TYPES.notice;
   var subtypeOpts = (cms.SUBTYPES[a.type] || []).map(function (s) {
     return '<option value="' + esc(s) + '"' + (a.subtype === s ? ' selected' : '') + '>' + esc(s) + '</option>';
   }).join('');
-  var locationOpts = '<option value="all"' + ((a.locations || []).indexOf('all') >= 0 ? ' selected' : '') + '>All locations</option>' +
-    SE.data.locations.map(function (l) {
-      return '<option value="' + esc(l.id) + '"' + ((a.locations || []).indexOf(l.id) >= 0 ? ' selected' : '') + '>' + esc(l.name) + '</option>';
-    }).join('');
+  var today = new Date().toISOString().slice(0, 10);
+  var isFuture = a.postedDate && a.postedDate > today;
 
   function panel(hdr, body) {
     return '<div style="background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow:hidden;margin-bottom:16px;">' +
@@ -143,7 +141,9 @@ function _kbManageEdit(el, p) {
   function inp(id, type, placeholder, value) {
     return '<div class="control"><input id="' + id + '" type="' + (type || 'text') + '" placeholder="' + esc(placeholder || '') + '" value="' + esc(value || '') + '"/></div>';
   }
-  function sel(id, opts) { return '<div class="control"><select id="' + id + '">' + opts + '</select></div>'; }
+  function sel(id, opts, attrs) {
+    return '<div class="control"><select id="' + id + '"' + (attrs ? ' ' + attrs : '') + '>' + opts + '</select></div>';
+  }
   function area(id, placeholder, value) {
     return '<div class="control area"><textarea id="' + id + '" rows="8" placeholder="' + esc(placeholder || '') + '">' + esc(value || '') + '</textarea></div>';
   }
@@ -152,8 +152,15 @@ function _kbManageEdit(el, p) {
       '<input type="checkbox" id="' + id + '"' + (checked ? ' checked' : '') + ' style="width:16px;height:16px;accent-color:var(--ink);cursor:pointer;"/>' + label + '</label>';
   }
 
+  var locationOpts = '<option value="all"' + ((a.locations || []).indexOf('all') >= 0 ? ' selected' : '') + '>All locations</option>' +
+    SE.data.locations.map(function (l) {
+      return '<option value="' + esc(l.id) + '"' + ((a.locations || []).indexOf(l.id) >= 0 ? ' selected' : '') + '>' + esc(l.name) + '</option>';
+    }).join('');
+
+  var hasBanner = postTo.indexOf('banner') >= 0;
+
   var editorBody =
-    '<div style="display:grid;grid-template-columns:1fr 340px;gap:20px;align-items:start;padding:4px 0 40px;">' +
+    '<div style="display:grid;grid-template-columns:1fr 320px;gap:20px;align-items:start;padding:4px 0 40px;">' +
       /* left column */
       '<div>' +
         panel(icon('document') + ' Article content',
@@ -161,25 +168,6 @@ function _kbManageEdit(el, p) {
           fr('Summary / teaser', inp('kbcms-f-summary', 'text', 'One-sentence description shown in the news feed', a.summary)) +
           fr('Body *', area('kbcms-f-body', 'Full article content…', a.body)) +
           fr('Tags (comma-separated)', inp('kbcms-f-tags', 'text', 'e.g. hydraulics, safety, toyota', (a.tags || []).join(', ')))
-        ) +
-        panel(icon('receipt') + ' Transactional messages',
-          '<div style="background:var(--sunken);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:10px;">' +
-            '<span style="font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;">Fleet order message</span>' +
-            chkRow('kbcms-f-ordermsg', 'Show this article as a message on the checkout order summary', a.orderMsg) +
-            '<div id="kbcms-ordermsg-opts"' + (a.orderMsg ? '' : ' hidden') + '>' +
-              fr('Placement', sel('kbcms-f-placement',
-                '<option value="top"' + (a.placement === 'top' ? ' selected' : '') + '>Top of order summary</option>' +
-                '<option value="bottom"' + (a.placement === 'bottom' ? ' selected' : '') + '>Bottom of order summary</option>'
-              )) +
-            '</div>' +
-          '</div>' +
-          '<div style="background:var(--sunken);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:10px;">' +
-            '<span style="font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;">Supplier order message</span>' +
-            chkRow('kbcms-f-showonorders', 'Show as a supplier message on orders containing this vendor', a.showOnOrders) +
-            '<div id="kbcms-supplier-opts"' + (a.showOnOrders ? '' : ' hidden') + '>' +
-              fr('Vendor name (must match supplier exactly)', inp('kbcms-f-vendorname', 'text', 'e.g. JLG, Skyjack', a.vendorName || '')) +
-            '</div>' +
-          '</div>'
         ) +
       '</div>' +
       /* right column */
@@ -196,33 +184,31 @@ function _kbManageEdit(el, p) {
               return '<option value="' + esc(pr.value) + '"' + (a.priority === pr.value ? ' selected' : '') + '>' + esc(pr.label) + '</option>';
             }).join('')
           )) +
-          '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">' +
-            fr('Publish date', inp('kbcms-f-date', 'date', '', a.postedDate || '')) +
-            fr('Expiry date', inp('kbcms-f-expiry', 'date', '', a.expiryDate || '')) +
-          '</div>' +
+          fr('Publish date', inp('kbcms-f-date', 'date', '', a.postedDate || '')) +
+          fr('Expiry date', inp('kbcms-f-expiry', 'date', '', a.expiryDate || '')) +
           fr('Language', sel('kbcms-f-language',
             cms.LANGUAGES.map(function (l) {
               return '<option value="' + esc(l.value) + '"' + (a.language === l.value ? ' selected' : '') + '>' + esc(l.label) + '</option>';
             }).join('')
           )) +
-          fr('Locations', sel('kbcms-f-locations', locationOpts))
+          fr('Locations', sel('kbcms-f-locations', locationOpts, 'multiple size="4" style="height:auto;padding:8px 12px;"'))
         ) +
-        panel(icon('envelope') + ' Post as',
+        panel(icon('envelope') + ' Post to',
           '<div style="display:flex;flex-direction:column;gap:6px;">' +
-            cms.POST_AS.map(function (opt) {
+            cms.POST_TO.map(function (opt) {
               return '<label style="display:flex;align-items:center;gap:10px;padding:10px 14px;border:1px solid var(--line-field);border-radius:12px;cursor:pointer;font-size:14px;">' +
-                '<input type="radio" name="kbcms-postas" value="' + esc(opt.value) + '"' + (a.postAs === opt.value ? ' checked' : '') + ' style="accent-color:var(--ink);width:16px;height:16px;cursor:pointer;"/>' +
+                '<input type="checkbox" class="kbcms-postto" value="' + esc(opt.value) + '"' + (postTo.indexOf(opt.value) >= 0 ? ' checked' : '') + ' style="accent-color:var(--ink);width:16px;height:16px;cursor:pointer;"/>' +
                 esc(opt.label) + '</label>';
             }).join('') +
           '</div>' +
-          '<input type="hidden" id="kbcms-f-postas" value="' + esc(a.postAs) + '"/>' +
-          '<div id="kbcms-banner-opts"' + (a.postAs === 'news' ? ' hidden' : '') + ' style="display:flex;flex-direction:column;gap:10px;margin-top:4px;">' +
+          '<div id="kbcms-banner-opts"' + (hasBanner ? '' : ' hidden') + ' style="display:flex;flex-direction:column;gap:10px;margin-top:4px;">' +
             fr('Banner text', inp('kbcms-f-banner-text', 'text', 'Short message shown in the banner', a.bannerText || a.summary || '')) +
             chkRow('kbcms-f-dismissible', 'Users can dismiss banner', a.bannerDismissible !== false) +
             '<div style="padding:10px 14px;display:flex;align-items:center;gap:8px;font-size:13px;font-weight:500;border-radius:10px;background:#FFFBEB;border:1.5px solid #B45309;color:#B45309;" id="kbcms-banner-live">' +
               icon('megaphone') + '<span id="kbcms-banner-live-text">' + esc(a.bannerText || a.summary || 'Banner preview') + '</span>' +
             '</div>' +
-          '</div>'
+          '</div>' +
+          chkRow('kbcms-f-notify', 'Send notification to all users', a.notifyAll)
         ) +
       '</div>' +
     '</div>' +
@@ -230,8 +216,8 @@ function _kbManageEdit(el, p) {
       '<button class="btn btn-secondary" data-cms-back>' + icon('arrow-small-left') + 'Back to articles</button>' +
       '<div style="flex:1;"></div>' +
       '<button class="btn btn-secondary" data-cms-save="draft">' + icon('document') + 'Save draft</button>' +
-      '<button class="btn btn-secondary" data-cms-save="scheduled">' + icon('calendar') + 'Schedule</button>' +
-      '<button class="btn btn-primary" data-cms-save="published">' + icon('envelope') + 'Publish now</button>' +
+      '<button class="btn btn-secondary" id="kbcms-btn-schedule"' + (!isFuture ? ' disabled' : '') + ' data-cms-save="scheduled">' + icon('calendar') + 'Schedule</button>' +
+      '<button class="btn btn-primary" id="kbcms-btn-publish"' + (isFuture ? ' disabled' : '') + ' data-cms-save="published">' + icon('envelope') + 'Publish now</button>' +
     '</div>';
 
   var s = SE.shell(el, {
@@ -250,24 +236,6 @@ function _kbManageEdit(el, p) {
     });
   }
 
-  /* toggle ordermsg opts */
-  var orderMsgCb = el.querySelector('#kbcms-f-ordermsg');
-  if (orderMsgCb) {
-    orderMsgCb.addEventListener('change', function () {
-      var opts = el.querySelector('#kbcms-ordermsg-opts');
-      if (opts) opts.hidden = !orderMsgCb.checked;
-    });
-  }
-
-  /* toggle supplier opts */
-  var showOnOrdersCb = el.querySelector('#kbcms-f-showonorders');
-  if (showOnOrdersCb) {
-    showOnOrdersCb.addEventListener('change', function () {
-      var opts = el.querySelector('#kbcms-supplier-opts');
-      if (opts) opts.hidden = !showOnOrdersCb.checked;
-    });
-  }
-
   /* type change → update subtypes */
   var typeSelect = el.querySelector('#kbcms-f-type');
   if (typeSelect) {
@@ -279,19 +247,45 @@ function _kbManageEdit(el, p) {
     });
   }
 
-  /* post-as radio → sync hidden field + banner opts */
+  /* publish date → update Schedule / Publish Now button states */
+  var dateInput = el.querySelector('#kbcms-f-date');
+  if (dateInput) {
+    dateInput.addEventListener('change', function () {
+      var future = dateInput.value && dateInput.value > today;
+      var btnSched = el.querySelector('#kbcms-btn-schedule');
+      var btnPub   = el.querySelector('#kbcms-btn-publish');
+      if (btnSched) btnSched.disabled = !future;
+      if (btnPub)   btnPub.disabled   = !!future;
+    });
+  }
+
+  /* post-to checkboxes → show/hide banner opts */
   el.addEventListener('change', function (e) {
-    var r = e.target.closest('input[type=radio][name=kbcms-postas]');
-    if (!r) return;
-    var fi = el.querySelector('#kbcms-f-postas');
-    if (fi) fi.value = r.value;
+    var cb = e.target.closest('.kbcms-postto');
+    if (!cb) return;
+    var checked = Array.from(el.querySelectorAll('.kbcms-postto:checked')).map(function (x) { return x.value; });
     var bo = el.querySelector('#kbcms-banner-opts');
-    if (bo) bo.hidden = r.value === 'news';
+    if (bo) bo.hidden = checked.indexOf('banner') < 0;
   });
+
+  /* locations multiselect: selecting "all" deselects individual locations */
+  var locSel = el.querySelector('#kbcms-f-locations');
+  if (locSel) {
+    locSel.addEventListener('change', function () {
+      var opts = Array.from(locSel.options);
+      var allOpt = locSel.options[0];
+      if (allOpt && allOpt.selected) {
+        opts.forEach(function (o) { if (o.value !== 'all') o.selected = false; });
+      } else {
+        var anyIndividual = opts.some(function (o) { return o.value !== 'all' && o.selected; });
+        if (anyIndividual && allOpt) allOpt.selected = false;
+      }
+    });
+  }
 
   el.addEventListener('click', function (e) {
     var t = e.target.closest('button');
-    if (!t) return;
+    if (!t || t.disabled) return;
 
     if (t.hasAttribute('data-cms-back')) {
       SE.go('kb', { params: { tab: 'manage' } });
@@ -318,27 +312,30 @@ function _kbCmsCollectForm(el, defaultId, existing) {
   if (!title) { SE.toast('Title is required', 'exclamation'); return null; }
   var body = g('kbcms-f-body').trim();
   if (!body) { SE.toast('Body content is required', 'exclamation'); return null; }
-  var postAs = g('kbcms-f-postas') || 'news';
-  var orderMsgEl = document.getElementById('kbcms-f-ordermsg');
-  var showOnOrdersEl = document.getElementById('kbcms-f-showonorders');
+  var postTo = Array.from(el.querySelectorAll('.kbcms-postto:checked')).map(function (x) { return x.value; });
+  if (!postTo.length) postTo = ['kb'];
+  var hasBanner = postTo.indexOf('banner') >= 0;
   var dismissEl = document.getElementById('kbcms-f-dismissible');
+  var notifyEl  = document.getElementById('kbcms-f-notify');
+  var locSel    = document.getElementById('kbcms-f-locations');
+  var locations = locSel
+    ? Array.from(locSel.selectedOptions).map(function (o) { return o.value; }).filter(Boolean)
+    : ['all'];
+  if (!locations.length) locations = ['all'];
   return {
     id: existing ? existing.id : defaultId,
     type: g('kbcms-f-type'), subtype: g('kbcms-f-subtype'), priority: g('kbcms-f-priority'),
-    postAs: postAs,
+    postTo: postTo,
     title: title, summary: g('kbcms-f-summary'), body: body,
     poster: SE.data.user ? SE.data.user.short : '',
     postedDate: g('kbcms-f-date'), expiryDate: g('kbcms-f-expiry'), language: g('kbcms-f-language'),
     tags: g('kbcms-f-tags').split(',').map(function (t) { return t.trim(); }).filter(Boolean),
     attachments: existing ? (existing.attachments || []) : [],
-    locations: [g('kbcms-f-locations') || 'all'],
-    banner: postAs !== 'news',
+    locations: locations,
+    banner: hasBanner,
     bannerDismissible: dismissEl ? dismissEl.checked : true,
-    bannerText: g('kbcms-f-banner-text'),
-    orderMsg: orderMsgEl ? orderMsgEl.checked : false,
-    placement: g('kbcms-f-placement'),
-    showOnOrders: showOnOrdersEl ? showOnOrdersEl.checked : false,
-    vendorName: g('kbcms-f-vendorname').trim(),
+    bannerText: hasBanner ? g('kbcms-f-banner-text') : '',
+    notifyAll: notifyEl ? notifyEl.checked : false,
   };
 }
 
