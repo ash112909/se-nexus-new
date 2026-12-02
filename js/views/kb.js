@@ -145,19 +145,27 @@ function _kbManageEdit(el, p) {
     return '<div class="control"><select id="' + id + '"' + (attrs ? ' ' + attrs : '') + '>' + opts + '</select></div>';
   }
   function area(id, placeholder, value) {
-    return '<div class="control area"><textarea id="' + id + '" rows="8" placeholder="' + esc(placeholder || '') + '">' + esc(value || '') + '</textarea></div>';
+    return '<div class="control area"><textarea id="' + id + '" rows="5" placeholder="' + esc(placeholder || '') + '">' + esc(value || '') + '</textarea></div>';
   }
   function chkRow(id, label, checked) {
     return '<label style="display:flex;align-items:center;gap:8px;font-size:14px;cursor:pointer;">' +
       '<input type="checkbox" id="' + id + '"' + (checked ? ' checked' : '') + ' style="width:16px;height:16px;accent-color:var(--ink);cursor:pointer;"/>' + label + '</label>';
   }
-
-  var locationOpts = '<option value="all"' + ((a.locations || []).indexOf('all') >= 0 ? ' selected' : '') + '>All locations</option>' +
-    SE.data.locations.map(function (l) {
-      return '<option value="' + esc(l.id) + '"' + ((a.locations || []).indexOf(l.id) >= 0 ? ' selected' : '') + '>' + esc(l.name) + '</option>';
-    }).join('');
+  function chkOption(cls, val, label, checked) {
+    return '<label style="display:flex;align-items:center;gap:10px;padding:10px 14px;border:1px solid var(--line-field);border-radius:12px;cursor:pointer;font-size:14px;">' +
+      '<input type="checkbox" class="' + cls + '" value="' + esc(val) + '"' + (checked ? ' checked' : '') + ' style="accent-color:var(--ink);width:16px;height:16px;cursor:pointer;flex-shrink:0;"/>' +
+      esc(label) + '</label>';
+  }
 
   var hasBanner = postTo.indexOf('banner') >= 0;
+  var allLocs = a.locations || ['all'];
+  var locAll = allLocs.indexOf('all') >= 0;
+
+  var locationChecks =
+    chkOption('kbcms-loc', 'all', 'All locations', locAll) +
+    SE.data.locations.map(function (l) {
+      return chkOption('kbcms-loc', l.id, l.name, !locAll && allLocs.indexOf(l.id) >= 0);
+    }).join('');
 
   var editorBody =
     '<div style="display:grid;grid-template-columns:1fr 320px;gap:20px;align-items:start;padding:4px 0 40px;">' +
@@ -191,17 +199,15 @@ function _kbManageEdit(el, p) {
               return '<option value="' + esc(l.value) + '"' + (a.language === l.value ? ' selected' : '') + '>' + esc(l.label) + '</option>';
             }).join('')
           )) +
-          fr('Locations', sel('kbcms-f-locations', locationOpts, 'multiple size="4" style="height:auto;padding:8px 12px;"'))
+          fr('Locations', '<div style="display:flex;flex-direction:column;gap:6px;">' + locationChecks + '</div>')
         ) +
         panel(icon('envelope') + ' Post to',
           '<div style="display:flex;flex-direction:column;gap:6px;">' +
             cms.POST_TO.map(function (opt) {
-              return '<label style="display:flex;align-items:center;gap:10px;padding:10px 14px;border:1px solid var(--line-field);border-radius:12px;cursor:pointer;font-size:14px;">' +
-                '<input type="checkbox" class="kbcms-postto" value="' + esc(opt.value) + '"' + (postTo.indexOf(opt.value) >= 0 ? ' checked' : '') + ' style="accent-color:var(--ink);width:16px;height:16px;cursor:pointer;"/>' +
-                esc(opt.label) + '</label>';
+              return chkOption('kbcms-postto', opt.value, opt.label, postTo.indexOf(opt.value) >= 0);
             }).join('') +
           '</div>' +
-          '<div id="kbcms-banner-opts"' + (hasBanner ? '' : ' hidden') + ' style="display:flex;flex-direction:column;gap:10px;margin-top:4px;">' +
+          '<div id="kbcms-banner-opts" style="display:' + (hasBanner ? 'flex' : 'none') + ';flex-direction:column;gap:10px;margin-top:4px;">' +
             fr('Banner text', inp('kbcms-f-banner-text', 'text', 'Short message shown in the banner', a.bannerText || a.summary || '')) +
             chkRow('kbcms-f-dismissible', 'Users can dismiss banner', a.bannerDismissible !== false) +
             '<div style="padding:10px 14px;display:flex;align-items:center;gap:8px;font-size:13px;font-weight:500;border-radius:10px;background:#FFFBEB;border:1.5px solid #B45309;color:#B45309;" id="kbcms-banner-live">' +
@@ -262,26 +268,25 @@ function _kbManageEdit(el, p) {
   /* post-to checkboxes → show/hide banner opts */
   el.addEventListener('change', function (e) {
     var cb = e.target.closest('.kbcms-postto');
-    if (!cb) return;
-    var checked = Array.from(el.querySelectorAll('.kbcms-postto:checked')).map(function (x) { return x.value; });
-    var bo = el.querySelector('#kbcms-banner-opts');
-    if (bo) bo.hidden = checked.indexOf('banner') < 0;
-  });
-
-  /* locations multiselect: selecting "all" deselects individual locations */
-  var locSel = el.querySelector('#kbcms-f-locations');
-  if (locSel) {
-    locSel.addEventListener('change', function () {
-      var opts = Array.from(locSel.options);
-      var allOpt = locSel.options[0];
-      if (allOpt && allOpt.selected) {
-        opts.forEach(function (o) { if (o.value !== 'all') o.selected = false; });
+    if (cb) {
+      var checked = Array.from(el.querySelectorAll('.kbcms-postto:checked')).map(function (x) { return x.value; });
+      var bo = el.querySelector('#kbcms-banner-opts');
+      if (bo) bo.style.display = checked.indexOf('banner') >= 0 ? 'flex' : 'none';
+      return;
+    }
+    /* location checkboxes: "all" is mutually exclusive with individual branches */
+    var lc = e.target.closest('.kbcms-loc');
+    if (lc) {
+      var allCb = el.querySelector('.kbcms-loc[value="all"]');
+      if (lc.value === 'all') {
+        if (lc.checked) el.querySelectorAll('.kbcms-loc:not([value="all"])').forEach(function (x) { x.checked = false; });
       } else {
-        var anyIndividual = opts.some(function (o) { return o.value !== 'all' && o.selected; });
-        if (anyIndividual && allOpt) allOpt.selected = false;
+        if (lc.checked && allCb) allCb.checked = false;
+        var anyInd = Array.from(el.querySelectorAll('.kbcms-loc:not([value="all"])')).some(function (x) { return x.checked; });
+        if (!anyInd && allCb) allCb.checked = true;
       }
-    });
-  }
+    }
+  });
 
   el.addEventListener('click', function (e) {
     var t = e.target.closest('button');
@@ -317,11 +322,8 @@ function _kbCmsCollectForm(el, defaultId, existing) {
   var hasBanner = postTo.indexOf('banner') >= 0;
   var dismissEl = document.getElementById('kbcms-f-dismissible');
   var notifyEl  = document.getElementById('kbcms-f-notify');
-  var locSel    = document.getElementById('kbcms-f-locations');
-  var locations = locSel
-    ? Array.from(locSel.selectedOptions).map(function (o) { return o.value; }).filter(Boolean)
-    : ['all'];
-  if (!locations.length) locations = ['all'];
+  var locChecked = Array.from(el.querySelectorAll('.kbcms-loc:checked')).map(function (x) { return x.value; });
+  var locations = locChecked.length ? locChecked : ['all'];
   return {
     id: existing ? existing.id : defaultId,
     type: g('kbcms-f-type'), subtype: g('kbcms-f-subtype'), priority: g('kbcms-f-priority'),
