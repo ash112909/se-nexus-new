@@ -223,30 +223,28 @@
         return PL_IDS.indexOf(a.placement) >= 0 && (a.orderMsg || (a.showOnOrders && a.vendorName));
       });
 
-      var INP = 'width:100%;border:1px solid #E5E7EB;border-radius:8px;padding:8px 12px;font-size:13px;color:var(--ink);background:var(--surface);font-family:inherit;outline:none;box-sizing:border-box;';
-      var LBL = 'display:block;font-size:11px;font-weight:600;color:#6B7280;margin-bottom:5px;';
+      var SCOPE_OPT = 'display:flex;align-items:center;gap:8px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;cursor:pointer;font-size:14px;color:var(--ink);';
 
       function buildRow(a) {
-        var scopeChip = scopeLabel(a) !== 'All orders'
-          ? '<span style="font-size:9px;font-weight:700;color:#374151;text-transform:uppercase;letter-spacing:.4px;background:#F3F4F6;padding:2px 5px;border-radius:3px;margin-left:4px;">' + esc(scopeLabel(a)) + '</span>'
-          : '';
-        return '<div style="display:flex;align-items:flex-start;gap:10px;padding:12px 16px;border-bottom:1px solid #F3F4F6;">' +
+        var sl = scopeLabel(a);
+        var scopeChip = sl !== 'All orders' ? ' ' + SE.chip(sl, 'neutral') : '';
+        return '<div style="display:flex;align-items:flex-start;gap:12px;padding:12px 20px;border-bottom:1px solid var(--line);">' +
           '<div style="flex:1;min-width:0;">' +
-            '<div style="display:flex;align-items:center;flex-wrap:wrap;gap:4px;margin-bottom:4px;">' +
-              '<span style="font-size:9px;font-weight:700;color:#534AB7;text-transform:uppercase;letter-spacing:.5px;background:#EEEDFE;padding:2px 7px;border-radius:4px;white-space:nowrap;">' + esc(plLabel(a.placement)) + '</span>' +
+            '<div style="display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:5px;">' +
+              SE.chip(plLabel(a.placement), 'info') +
               scopeChip +
-              '<span style="font-size:12px;font-weight:600;color:var(--ink);margin-left:2px;">' + esc(a.title) + '</span>' +
+              '<span style="font-size:13px;font-weight:600;color:var(--ink);">' + esc(a.title) + '</span>' +
             '</div>' +
-            (a.body ? '<div style="font-size:11px;color:#6B7280;line-height:1.5;margin-bottom:2px;">' + esc(a.body.slice(0, 100) + (a.body.length > 100 ? '…' : '')) + '</div>' : '') +
-            (a.postedDate ? '<div style="font-size:10px;color:#B0AAA3;">' + esc(a.postedDate) + '</div>' : '') +
+            (a.body ? '<div style="font-size:12px;color:var(--muted);line-height:1.5;margin-bottom:2px;">' + esc(a.body.slice(0, 100) + (a.body.length > 100 ? '…' : '')) + '</div>' : '') +
+            (a.postedDate ? '<div style="font-size:11px;color:var(--muted);opacity:.7;">' + esc(a.postedDate) + '</div>' : '') +
           '</div>' +
-          '<button data-oh-del="' + esc(a.id) + '" style="background:none;border:1px solid #FECACA;border-radius:6px;padding:4px 10px;font-size:11px;font-weight:600;color:#DC2626;cursor:pointer;font-family:inherit;flex-shrink:0;white-space:nowrap;">Remove</button>' +
+          '<button data-oh-del="' + esc(a.id) + '" class="btn btn-danger" style="height:32px;padding:0 12px;font-size:12px;border-radius:8px;flex-shrink:0;">Remove</button>' +
         '</div>';
       }
 
       var listHtml = msgs.length
         ? msgs.map(buildRow).join('')
-        : '<div style="font-size:13px;color:#9CA3AF;text-align:center;padding:24px 0;">No order messages yet.</div>';
+        : '<div style="font-size:13px;color:var(--muted);text-align:center;padding:28px 0;">No order messages yet.</div>';
 
       var supOpts = sups.map(function (s) { return '<option value="' + esc(s) + '">' + esc(s) + '</option>'; }).join('');
 
@@ -255,51 +253,41 @@
         wide: true,
         body: '<div style="max-height:520px;overflow-y:auto;margin:-16px;">' +
 
-          '<div style="padding:16px;border-bottom:1px solid #F0ECE8;">' +
-            '<div style="font-size:11px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:#9CA3AF;margin-bottom:14px;">Add new message</div>' +
-            '<div style="display:grid;gap:11px;">' +
+          '<div style="padding:20px;border-bottom:1px solid var(--line);">' +
+            '<div style="font-size:11px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:var(--muted);margin-bottom:16px;">Add new message</div>' +
+            '<div style="display:grid;gap:14px;">' +
 
-              '<div><label for="oh-msg-title" style="' + LBL + '">Message title</label>' +
-                '<input id="oh-msg-title" type="text" placeholder="e.g. New inspection requirement for JLG 1930ES" style="' + INP + '" /></div>' +
+              '<div class="form-row"><label for="oh-msg-title">Message title</label>' +
+                '<div class="control"><input id="oh-msg-title" type="text" placeholder="e.g. New inspection requirement for JLG 1930ES"></div></div>' +
 
-              '<div><label for="oh-msg-body" style="' + LBL + '">Message content</label>' +
-                '<textarea id="oh-msg-body" placeholder="Describe the message shown to users when placing or reviewing orders…" rows="3" style="' + INP + 'resize:vertical;"></textarea></div>' +
+              '<div class="form-row"><label for="oh-msg-body">Message content</label>' +
+                '<div class="control area"><textarea id="oh-msg-body" rows="3" placeholder="Describe the message shown to users when placing or reviewing orders…"></textarea></div></div>' +
 
-              '<div><label for="oh-msg-placement" style="' + LBL + '">Placement</label>' +
-                '<div style="position:relative;">' +
-                  '<select id="oh-msg-placement" style="' + INP + 'appearance:none;-webkit-appearance:none;padding-right:28px;cursor:pointer;">' +
-                    PLACEMENTS.map(function (p) { return '<option value="' + esc(p.id) + '">' + esc(p.label) + '</option>'; }).join('') +
-                  '</select>' +
-                  '<span style="position:absolute;right:10px;top:50%;transform:translateY(-50%);pointer-events:none;font-size:12px;color:#6B7280;">&#9660;</span>' +
-                '</div></div>' +
+              '<div class="form-row"><label for="oh-msg-placement">Placement</label>' +
+                '<div class="control"><select id="oh-msg-placement" style="-webkit-appearance:none;appearance:none;">' +
+                  PLACEMENTS.map(function (p) { return '<option value="' + esc(p.id) + '">' + esc(p.label) + '</option>'; }).join('') +
+                '</select>' + SE.icon('angle-small-down') + '</div></div>' +
 
               '<div id="oh-applies-wrap" hidden>' +
-                '<div style="' + LBL + '">Applies to</div>' +
+                '<div class="form-row"><span style="font-size:12px;font-weight:500;color:var(--muted);">Applies to</span>' +
                 '<div style="display:flex;flex-direction:column;gap:6px;">' +
-                  '<label style="display:flex;align-items:center;gap:8px;padding:8px 12px;border:1px solid #E5E7EB;border-radius:8px;cursor:pointer;font-size:13px;color:var(--ink);">' +
-                    '<input type="radio" name="oh-scope" value="all" checked style="accent-color:#111318;width:14px;height:14px;cursor:pointer;"> All orders</label>' +
-                  '<label style="display:flex;align-items:center;gap:8px;padding:8px 12px;border:1px solid #E5E7EB;border-radius:8px;cursor:pointer;font-size:13px;color:var(--ink);">' +
-                    '<input type="radio" name="oh-scope" value="supplier" style="accent-color:#111318;width:14px;height:14px;cursor:pointer;"> Specific supplier</label>' +
-                  '<label style="display:flex;align-items:center;gap:8px;padding:8px 12px;border:1px solid #E5E7EB;border-radius:8px;cursor:pointer;font-size:13px;color:var(--ink);">' +
-                    '<input type="radio" name="oh-scope" value="transfer" style="accent-color:#111318;width:14px;height:14px;cursor:pointer;"> Branch transfers only</label>' +
-                '</div>' +
+                  '<label style="' + SCOPE_OPT + '"><input type="radio" name="oh-scope" value="all" checked style="accent-color:var(--ink);width:14px;height:14px;cursor:pointer;"> All orders</label>' +
+                  '<label style="' + SCOPE_OPT + '"><input type="radio" name="oh-scope" value="supplier" style="accent-color:var(--ink);width:14px;height:14px;cursor:pointer;"> Specific supplier</label>' +
+                  '<label style="' + SCOPE_OPT + '"><input type="radio" name="oh-scope" value="transfer" style="accent-color:var(--ink);width:14px;height:14px;cursor:pointer;"> Branch transfers only</label>' +
+                '</div></div>' +
                 '<div id="oh-vendor-wrap" hidden style="margin-top:8px;">' +
-                  '<div style="position:relative;">' +
-                    '<select id="oh-msg-vendor" style="' + INP + 'appearance:none;-webkit-appearance:none;padding-right:28px;cursor:pointer;">' +
-                      '<option value="">Select supplier…</option>' + supOpts +
-                    '</select>' +
-                    '<span style="position:absolute;right:10px;top:50%;transform:translateY(-50%);pointer-events:none;font-size:12px;color:#6B7280;">&#9660;</span>' +
-                  '</div>' +
+                  '<div class="form-row"><label for="oh-msg-vendor">Supplier</label>' +
+                    '<div class="control"><select id="oh-msg-vendor" style="-webkit-appearance:none;appearance:none;"><option value="">Select supplier…</option>' + supOpts + '</select>' + SE.icon('angle-small-down') + '</div></div>' +
                 '</div>' +
               '</div>' +
 
-              '<button type="button" data-oh-add style="width:100%;height:40px;background:#111318;border:none;border-radius:8px;font-size:13px;font-weight:600;color:#fff;font-family:inherit;cursor:pointer;text-align:center;letter-spacing:.1px;">Add message</button>' +
+              '<button type="button" data-oh-add class="btn btn-primary" style="width:100%;">Add message</button>' +
 
             '</div>' +
           '</div>' +
 
           '<div>' +
-            '<div style="padding:12px 16px 6px;font-size:11px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:#534AB7;">Active messages (' + msgs.length + ')</div>' +
+            '<div style="padding:12px 20px 6px;font-size:11px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:var(--link);">Active messages (' + msgs.length + ')</div>' +
             listHtml +
           '</div>' +
 
