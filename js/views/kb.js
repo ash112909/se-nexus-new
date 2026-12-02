@@ -258,6 +258,7 @@ function _kbManageEdit(el, p) {
               icon('megaphone') + '<span id="kbcms-banner-live-text">' + esc(a.bannerText || a.summary || 'Banner preview') + '</span>' +
             '</div>' +
           '</div>' +
+          chkRow('kbcms-f-featured', 'Feature this article', a.featured || false) +
           chkRow('kbcms-f-notify', 'Send notification to all users', a.notifyAll)
         ) +
       '</div>' +
@@ -457,8 +458,9 @@ function _kbCmsCollectForm(el, defaultId, existing) {
   var postTo = Array.from(el.querySelectorAll('.kbcms-postto:checked')).map(function (x) { return x.value; });
   if (!postTo.length) postTo = ['kb'];
   var hasBanner = postTo.indexOf('banner') >= 0;
-  var dismissEl = document.getElementById('kbcms-f-dismissible');
-  var notifyEl  = document.getElementById('kbcms-f-notify');
+  var dismissEl  = document.getElementById('kbcms-f-dismissible');
+  var notifyEl   = document.getElementById('kbcms-f-notify');
+  var featuredEl = document.getElementById('kbcms-f-featured');
   var locChecked = Array.from(el.querySelectorAll('.kbcms-loc:checked')).map(function (x) { return x.value; });
   var locations = locChecked.length ? locChecked : ['all'];
   return {
@@ -475,6 +477,7 @@ function _kbCmsCollectForm(el, defaultId, existing) {
     bannerDismissible: dismissEl ? dismissEl.checked : true,
     bannerText: hasBanner ? g('kbcms-f-banner-text') : '',
     notifyAll: notifyEl ? notifyEl.checked : false,
+    featured: featuredEl ? featuredEl.checked : false,
   };
 }
 
