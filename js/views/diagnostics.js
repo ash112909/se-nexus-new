@@ -698,10 +698,10 @@ SE.views.diagnostics = function(el, p) {
     body: ''
   });
 
-  // Make .main and .content edge-to-edge flex containers for a proper full-height layout
+  // Remove .main's padding so the diagnostics layout can be edge-to-edge
   var _mainEl = s.content.closest('.main');
   var _mainOrigStyle = _mainEl ? _mainEl.style.cssText : '';
-  if (_mainEl) _mainEl.style.cssText = 'flex:1;display:flex;flex-direction:column;min-height:0;overflow:hidden;padding:0;';
+  if (_mainEl) _mainEl.style.cssText = 'padding:0;';
 
   s.content.style.cssText = 'flex:1;display:flex;flex-direction:column;min-height:0;overflow:hidden;padding:0;max-width:none;gap:0;';
 
