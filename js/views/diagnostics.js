@@ -55,7 +55,7 @@ SE.views.diagnostics = function(el, p) {
         '<button class="ds-new-btn" onclick="diagNewChat()">' + SE.icon('plus-small') + ' New chat</button>' +
       '</div>' +
       '<div class="ds-list">' +
-        (sessions.length === 0 ? '<div style="padding:12px 10px;font-size:11px;color:#6C7082;text-align:center;">No previous chats</div>' : '') +
+        (sessions.length === 0 ? '<div style="padding:12px 10px;font-size:11px;color:var(--muted);text-align:center;">No previous chats</div>' : '') +
         sessions.map(function(s) {
           return '<div class="ds-item ' + (s.id === activeId ? 'ds-item-active' : '') + '" onclick="diagSwitchSession(\'' + s.id + '\')">' +
             '<div class="ds-item-title">' + escHtml(s.title) + '</div>' +
@@ -140,10 +140,10 @@ SE.views.diagnostics = function(el, p) {
 
   function severityBadge(sev) {
     var map = {
-      critical: ['#B91C1C', '#FEE2E2', 'CRITICAL'],
-      high:     ['#C2410C', '#FFF7ED', 'HIGH'],
-      medium:   ['#B45309', '#FFFBEB', 'MEDIUM'],
-      low:      ['#1A1A1A', '#FFFBEB', 'LOW']
+      critical: ['var(--danger)', 'var(--tint-danger)', 'CRITICAL'],
+      high:     ['var(--warning)', 'var(--tint-warning)', 'HIGH'],
+      medium:   ['var(--warning)', 'var(--tint-warning)', 'MEDIUM'],
+      low:      ['var(--ink)', 'var(--tint-warning)', 'LOW']
     };
     var m = map[sev] || map.low;
     return '<span style="background:' + m[1] + ';color:' + m[0] + ';border:1px solid ' + m[0] + '30;border-radius:4px;padding:1px 7px;font-size:10px;font-weight:700;letter-spacing:.7px;">' + m[2] + '</span>';
@@ -176,10 +176,10 @@ SE.views.diagnostics = function(el, p) {
     return 'comment';
   }
   function ctxColor(ctx) {
-    if (!ctx || ctx.type === 'none') return '#8A8FA8';
-    if (ctx.type === 'wo') return '#111318';
+    if (!ctx || ctx.type === 'none') return 'var(--muted)';
+    if (ctx.type === 'wo') return 'var(--ink)';
     if (ctx.type === 'parts') return '#7C6FF7';
-    return '#8A8FA8';
+    return 'var(--muted)';
   }
 
   // ── Rich response card ────────────────────────────────────────────────────
@@ -315,9 +315,9 @@ SE.views.diagnostics = function(el, p) {
     if (!history.length) {
       area.innerHTML =
         '<div style="text-align:center;padding:48px 20px;">' +
-          '<div style="width:48px;height:48px;background:#FEF3C7;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;color:#111318;margin:0 auto 14px;">' + SE.icon('star') + '</div>' +
-          '<div style="font-size:14px;font-weight:600;color:#111318;margin-bottom:6px;">Diagnostic Assistant — Skyjack SJIII 3219</div>' +
-          '<div style="font-size:13px;color:#9CA3AF;max-width:320px;margin:0 auto;line-height:1.6;">Describe a fault code, symptom, or ask about a service interval. Parts can be added to a cart and converted to a work order.</div>' +
+          '<div style="width:48px;height:48px;background:var(--chip-high-bg);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;color:var(--chip-high-ink);margin:0 auto 14px;">' + SE.icon('star') + '</div>' +
+          '<div style="font-size:14px;font-weight:600;color:var(--ink);margin-bottom:6px;">Diagnostic Assistant — Skyjack SJIII 3219</div>' +
+          '<div style="font-size:13px;color:var(--muted);max-width:320px;margin:0 auto;line-height:1.6;">Describe a fault code, symptom, or ask about a service interval. Parts can be added to a cart and converted to a work order.</div>' +
         '</div>';
       return;
     }
@@ -445,9 +445,9 @@ SE.views.diagnostics = function(el, p) {
     ov.innerHTML =
       '<div style="background:#0D0D0D;padding:8px 14px;display:flex;align-items:center;gap:10px;flex-shrink:0;border-bottom:0.5px solid #2A2D35;">' +
         SE.icon('book-alt') +
-        '<span style="color:#9CA3AF;font-size:11px;flex:1;">Skyjack SJIII Series Operating Manual (ANSI/CSA) · ' + escHtml(title || '') + '</span>' +
-        (manPage ? '<span style="font-size:11px;color:#9CA3AF;display:flex;align-items:center;gap:4px;">' + SE.icon('marker') + ' Page ' + manPage + '</span>' : '') +
-        '<a href="' + pdfFile + '" download style="font-size:11px;color:#9CA3AF;background:#0A0A0A;border:0.5px solid #3C4052;border-radius:5px;padding:4px 10px;text-decoration:none;display:flex;align-items:center;gap:4px;">' + SE.icon('download') + ' Download</a>' +
+        '<span style="color:var(--muted);font-size:11px;flex:1;">Skyjack SJIII Series Operating Manual (ANSI/CSA) · ' + escHtml(title || '') + '</span>' +
+        (manPage ? '<span style="font-size:11px;color:var(--muted);display:flex;align-items:center;gap:4px;">' + SE.icon('marker') + ' Page ' + manPage + '</span>' : '') +
+        '<a href="' + pdfFile + '" download style="font-size:11px;color:rgba(255,255,255,.6);background:#0A0A0A;border:0.5px solid #3C4052;border-radius:5px;padding:4px 10px;text-decoration:none;display:flex;align-items:center;gap:4px;">' + SE.icon('download') + ' Download</a>' +
         '<button onclick="document.getElementById(\'diag-pdf-fullscreen\').remove();" style="background:rgba(255,255,255,.1);border:0.5px solid #3C4052;border-radius:5px;padding:4px 10px;color:#FFF;cursor:pointer;font-size:12px;font-family:inherit;">Close</button>' +
       '</div>' +
       '<iframe src="' + pdfSrc + '" style="flex:1;border:none;background:#525659;width:100%;" title="' + escHtml(title || 'Manual') + '"></iframe>';
@@ -463,7 +463,7 @@ SE.views.diagnostics = function(el, p) {
   // ── WO flows ──────────────────────────────────────────────────────────────
   window.diagCreateWO = function() {
     if (!SE.work || typeof SE.work.newDialog !== 'function') {
-      SE.ui.dialog({ title: 'Error', body: '<p style="font-size:13px;color:#7A7F8E;">Work order form not available.</p>', foot: '<button data-dlg-close>Close</button>' });
+      SE.ui.dialog({ title: 'Error', body: '<p style="font-size:13px;color:var(--muted);">Work order form not available.</p>', foot: '<button data-dlg-close>Close</button>' });
       return;
     }
     SE.work.newDialog({
@@ -476,9 +476,9 @@ SE.views.diagnostics = function(el, p) {
         SE.ui.dialog({
           title: 'Work order created',
           body: '<div style="text-align:center;padding:12px 0;">' +
-                  '<div style="font-size:32px;margin-bottom:8px;color:#111318;">✓</div>' +
-                  '<div style="font-size:14px;font-weight:600;color:#111318;margin-bottom:4px;">Work Order #' + (newWO ? newWO.id : '') + ' created</div>' +
-                  '<div style="font-size:13px;color:#7A7F8E;">Skyjack SJIII 3219 · parts attached</div>' +
+                  '<div style="font-size:32px;margin-bottom:8px;color:var(--ink);">✓</div>' +
+                  '<div style="font-size:14px;font-weight:600;color:var(--ink);margin-bottom:4px;">Work Order #' + (newWO ? newWO.id : '') + ' created</div>' +
+                  '<div style="font-size:13px;color:var(--muted);">Skyjack SJIII 3219 · parts attached</div>' +
                 '</div>',
           foot: '<button data-dlg-close>Close</button>'
         });
@@ -490,24 +490,24 @@ SE.views.diagnostics = function(el, p) {
     var _done = { 'Done': 1, 'Cancelled': 1, 'Delivered': 1 };
     var wos = SE.allWorkOrders ? SE.allWorkOrders().filter(function(w) { return !_done[w.status]; }) : [];
     if (!wos.length) {
-      SE.ui.dialog({ title: 'No active orders', body: '<p style="font-size:13px;color:#7A7F8E;">There are no active work orders to add parts to. Create a new work order instead.</p>', foot: '<button data-dlg-close>Close</button>' });
+      SE.ui.dialog({ title: 'No active orders', body: '<p style="font-size:13px;color:var(--muted);">There are no active work orders to add parts to. Create a new work order instead.</p>', foot: '<button data-dlg-close>Close</button>' });
       return;
     }
     SE.ui.dialog({
       title: 'Add parts to existing work order',
       body: '<div style="display:flex;flex-direction:column;gap:6px;">' +
-              '<div style="font-size:12px;color:#7A7F8E;margin-bottom:6px;">Select the order to add ' + _diagCart.length + ' part(s) to:</div>' +
+              '<div style="font-size:12px;color:var(--muted);margin-bottom:6px;">Select the order to add ' + _diagCart.length + ' part(s) to:</div>' +
               wos.map(function(wo) {
                 return '<div class="ctx-option" onclick="diagConfirmAddToWO(' + wo.id + ')" style="cursor:pointer;">' +
                   SE.icon('clipboard-list') +
                   '<div style="flex:1;">' +
-                    '<div style="font-size:12px;font-weight:600;color:#111318;">Order #' + wo.id + ' — ' + escHtml(wo.machine || '') + '</div>' +
-                    '<div style="font-size:11px;color:#9CA3AF;">' + (wo.asset || '') + ' · ' + (wo.status || '') + '</div>' +
+                    '<div style="font-size:12px;font-weight:600;color:var(--ink);">Order #' + wo.id + ' — ' + escHtml(wo.machine || '') + '</div>' +
+                    '<div style="font-size:11px;color:var(--muted);">' + (wo.asset || '') + ' · ' + (wo.status || '') + '</div>' +
                   '</div>' +
                 '</div>';
               }).join('') +
             '</div>' +
-            '<style>.ctx-option{display:flex;align-items:center;gap:10px;padding:10px 12px;border:0.5px solid #E8E4DF;border-radius:9px;transition:background .1s;}.ctx-option:hover{background:#FAFAF8;}</style>',
+            '<style>.ctx-option{display:flex;align-items:center;gap:10px;padding:10px 12px;border:0.5px solid var(--line);border-radius:9px;transition:background .1s;}.ctx-option:hover{background:var(--sunken);}</style>',
       foot: '<button data-dlg-close>Cancel</button>'
     });
   };
@@ -521,7 +521,7 @@ SE.views.diagnostics = function(el, p) {
     renderMessages();
     SE.ui.dialog({
       title: 'Parts added',
-      body: '<div style="text-align:center;padding:12px 0;font-size:13px;color:#7A7F8E;">Parts have been added to Work Order #' + woId + '.</div>',
+      body: '<div style="text-align:center;padding:12px 0;font-size:13px;color:var(--muted);">Parts have been added to Work Order #' + woId + '.</div>',
       foot: '<button data-dlg-close>Close</button>'
     });
   };
@@ -536,30 +536,30 @@ SE.views.diagnostics = function(el, p) {
       body: '<div style="display:flex;flex-direction:column;gap:6px;">' +
               '<div class="ctx-option ' + (_ctx.type === 'none' ? 'selected' : '') + '" onclick="diagSetCtx(\'none\')">' +
                 SE.icon('comment') +
-                '<div style="flex:1;"><div style="font-size:12px;font-weight:600;color:#111318;">General question</div><div style="font-size:11px;color:#9CA3AF;">No machine or WO attached</div></div>' +
+                '<div style="flex:1;"><div style="font-size:12px;font-weight:600;color:var(--ink);">General question</div><div style="font-size:11px;color:var(--muted);">No machine or WO attached</div></div>' +
               '</div>' +
-              '<div style="font-size:11px;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:#9CA3AF;margin:8px 0 2px;">Parts lookup</div>' +
+              '<div style="font-size:11px;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:var(--muted);margin:8px 0 2px;">Parts lookup</div>' +
               '<div class="ctx-option ' + (_ctx.type === 'parts' ? 'selected' : '') + '" id="ctx-parts-opt" style="' + (_ctx.type === 'parts' ? 'border-color:#7C6FF7;background:#F5F4FF;' : '') + '">' +
                 SE.icon('search') +
                 '<div style="flex:1;">' +
-                  '<div style="font-size:12px;font-weight:600;color:#111318;margin-bottom:5px;">Parts search context</div>' +
-                  '<input id="ctx-parts-query" type="text" placeholder="Part number or description…" value="' + escHtml(partsQ) + '" onclick="event.stopPropagation()" style="width:100%;border:1px solid #E2DDD8;border-radius:6px;padding:6px 9px;font-size:12px;font-family:inherit;outline:none;box-sizing:border-box;color:#111318;" onfocus="this.style.borderColor=\'#7C6FF7\'" onblur="this.style.borderColor=\'#E2DDD8\'"/>' +
-                  '<div style="font-size:11px;color:#9CA3AF;margin-top:4px;">AI will focus answers on this part or category</div>' +
+                  '<div style="font-size:12px;font-weight:600;color:var(--ink);margin-bottom:5px;">Parts search context</div>' +
+                  '<input id="ctx-parts-query" type="text" placeholder="Part number or description…" value="' + escHtml(partsQ) + '" onclick="event.stopPropagation()" style="width:100%;border:1px solid var(--line);border-radius:6px;padding:6px 9px;font-size:12px;font-family:inherit;outline:none;box-sizing:border-box;color:var(--ink);" onfocus="this.style.borderColor=\'#7C6FF7\'" onblur="this.style.borderColor=\'var(--line)\'"/>' +
+                  '<div style="font-size:11px;color:var(--muted);margin-top:4px;">AI will focus answers on this part or category</div>' +
                 '</div>' +
                 '<button onclick="event.stopPropagation();var q=document.getElementById(\'ctx-parts-query\').value.trim();if(q)diagSetCtx(\'parts\',null,q);" style="background:#7C6FF7;border:none;border-radius:6px;padding:5px 11px;font-size:11px;font-weight:600;color:#FFF;cursor:pointer;font-family:inherit;flex-shrink:0;">Set</button>' +
               '</div>' +
-              '<div style="font-size:11px;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:#9CA3AF;margin:8px 0 2px;">Work orders</div>' +
+              '<div style="font-size:11px;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:var(--muted);margin:8px 0 2px;">Work orders</div>' +
               (wos.length
                 ? wos.map(function(w) {
                     var isSel = _ctx.type === 'wo' && _ctx.woId === w.id;
-                    return '<div class="ctx-option ' + (isSel ? 'selected' : '') + '" onclick="diagSetCtx(\'wo\',' + w.id + ')" ' + (isSel ? 'style="border-color:#111318;background:#FEF3C7;"' : '') + '>' +
+                    return '<div class="ctx-option ' + (isSel ? 'selected' : '') + '" onclick="diagSetCtx(\'wo\',' + w.id + ')" ' + (isSel ? 'style="border-color:var(--brand);background:var(--chip-high-bg);"' : '') + '>' +
                       SE.icon('clipboard-list') +
-                      '<div style="flex:1;"><div style="font-size:12px;font-weight:600;color:#111318;">Order #' + w.id + ' — ' + escHtml(w.machine || '') + '</div><div style="font-size:11px;color:#9CA3AF;">' + (w.asset || '') + ' · ' + (w.status || '') + '</div></div>' +
+                      '<div style="flex:1;"><div style="font-size:12px;font-weight:600;color:var(--ink);">Order #' + w.id + ' — ' + escHtml(w.machine || '') + '</div><div style="font-size:11px;color:var(--muted);">' + (w.asset || '') + ' · ' + (w.status || '') + '</div></div>' +
                     '</div>';
                   }).join('')
-                : '<div style="font-size:12px;color:#9CA3AF;padding:8px 12px;">No active work orders</div>') +
+                : '<div style="font-size:12px;color:var(--muted);padding:8px 12px;">No active work orders</div>') +
             '</div>' +
-            '<style>.ctx-option{display:flex;align-items:center;gap:10px;padding:10px 12px;border:0.5px solid #E8E4DF;border-radius:9px;cursor:pointer;transition:background .1s;}.ctx-option:hover{background:#FAFAF8;}.ctx-option.selected{background:#FAFAF8;border-color:#D1CBC4;}</style>',
+            '<style>.ctx-option{display:flex;align-items:center;gap:10px;padding:10px 12px;border:0.5px solid var(--line);border-radius:9px;cursor:pointer;transition:background .1s;}.ctx-option:hover{background:var(--sunken);}.ctx-option.selected{background:var(--sunken);border-color:var(--line-strong);}</style>',
       foot: '<button data-dlg-close>Cancel</button>'
     });
   };
@@ -607,105 +607,105 @@ SE.views.diagnostics = function(el, p) {
 '.diag-view .i{width:1em;height:1em;display:inline-flex;vertical-align:middle;fill:currentColor;flex-shrink:0;}\n' +
 '.diag-layout{flex:1;display:flex;min-height:0;overflow:hidden;}\n' +
 '.diag-main{flex:1;display:flex;flex-direction:column;min-height:0;overflow:hidden;}\n' +
-'#diag-sessions-panel{width:210px;flex-shrink:0;border-right:0.5px solid #E8E4DF;background:#F5F2EE;display:flex;flex-direction:column;overflow:hidden;}\n' +
-'.ds-header{padding:10px 10px 8px;border-bottom:0.5px solid #E8E4DF;flex-shrink:0;}\n' +
-'.ds-new-btn{width:100%;background:#111318;border:none;border-radius:7px;padding:7px 10px;font-size:12px;font-weight:600;color:#FFFFFF;cursor:pointer;font-family:inherit;display:flex;align-items:center;gap:5px;}\n' +
-'.ds-new-btn:hover{background:#0D0D0D;}\n' +
+'#diag-sessions-panel{width:210px;flex-shrink:0;border-right:0.5px solid var(--line);background:var(--container-low);display:flex;flex-direction:column;overflow:hidden;}\n' +
+'.ds-header{padding:10px 10px 8px;border-bottom:0.5px solid var(--line);flex-shrink:0;}\n' +
+'.ds-new-btn{width:100%;background:var(--inverse);border:none;border-radius:7px;padding:7px 10px;font-size:12px;font-weight:600;color:var(--ink-inverse);cursor:pointer;font-family:inherit;display:flex;align-items:center;gap:5px;}\n' +
+'.ds-new-btn:hover{opacity:.85;}\n' +
 '.ds-list{flex:1;overflow-y:auto;padding:6px 6px;}\n' +
 '.ds-item{padding:8px 10px;border-radius:7px;cursor:pointer;margin-bottom:2px;}\n' +
-'.ds-item:hover{background:#E8E4DF;}\n' +
-'.ds-item-active{background:#FEF3C7 !important;border:0.5px solid #11131840;}\n' +
-'.ds-item-title{font-size:11.5px;color:#3A3D4A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.4;}\n' +
-'.ds-item-active .ds-item-title{color:#111318;font-weight:600;}\n' +
+'.ds-item:hover{background:var(--container-high);}\n' +
+'.ds-item-active{background:var(--chip-high-bg) !important;border:0.5px solid var(--brand);}\n' +
+'.ds-item-title{font-size:11.5px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.4;}\n' +
+'.ds-item-active .ds-item-title{color:var(--ink);font-weight:600;}\n' +
 '.ds-item-foot{display:flex;align-items:center;justify-content:space-between;margin-top:3px;}\n' +
-'.ds-item-time{font-size:10px;color:#9CA3AF;}\n' +
-'.ds-item-del{background:none;border:none;color:#C0BAB3;cursor:pointer;padding:0;display:none;align-items:center;justify-content:center;width:18px;height:18px;border-radius:3px;}\n' +
+'.ds-item-time{font-size:10px;color:var(--muted);}\n' +
+'.ds-item-del{background:none;border:none;color:var(--muted);cursor:pointer;padding:0;display:none;align-items:center;justify-content:center;width:18px;height:18px;border-radius:3px;}\n' +
 '.ds-item:hover .ds-item-del,.ds-item-active .ds-item-del{display:flex;}\n' +
-'.ds-item-del:hover{background:#FEE2E2;color:#B91C1C;}\n' +
-'.diag-ctx-strip{background:#FAFAF8;padding:9px 22px;display:flex;align-items:center;gap:8px;border-bottom:0.5px solid #E8E4DF;flex-shrink:0;}\n' +
+'.ds-item-del:hover{background:var(--tint-danger);color:var(--danger);}\n' +
+'.diag-ctx-strip{background:var(--sunken);padding:9px 22px;display:flex;align-items:center;gap:8px;border-bottom:0.5px solid var(--line);flex-shrink:0;}\n' +
 '.ctx-active{display:flex;align-items:center;gap:7px;padding:5px 12px;border-radius:8px;border:1px solid;flex:1;}\n' +
 '.ctx-active-label{font-size:12px;font-weight:600;flex:1;}\n' +
-'.ctx-detail{font-size:11px;color:#9CA3AF;padding-left:6px;border-left:1px solid #E2DDD8;margin-left:2px;}\n' +
-'.ctx-switch-btn{margin-left:auto;background:none;border:0.5px solid #E2DDD8;border-radius:5px;padding:3px 9px;font-size:11px;font-weight:500;color:#7A7F8E;cursor:pointer;font-family:inherit;display:flex;align-items:center;gap:4px;white-space:nowrap;}\n' +
-'.ctx-switch-btn:hover{border-color:#111318;color:#111318;}\n' +
-'.ctx-clear-btn{width:26px;height:26px;background:none;border:0.5px solid #E2DDD8;border-radius:6px;color:#9CA3AF;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;}\n' +
-'.ctx-clear-btn:hover{border-color:#B91C1C;color:#B91C1C;}\n' +
-'.diag-toolbar{background:#FAFAF8;border-bottom:0.5px solid #E8E4DF;padding:7px 22px;display:flex;align-items:center;gap:8px;flex-shrink:0;}\n' +
-'.diag-clear-btn{font-size:11px;font-weight:500;color:#7A7F8E;background:none;border:0.5px solid #E2DDD8;border-radius:6px;padding:3px 9px;cursor:pointer;font-family:inherit;display:flex;align-items:center;gap:4px;}\n' +
-'.diag-clear-btn:hover{background:#F5F2EE;color:#3A3D4A;}\n' +
-'.diag-cart-btn{font-size:11px;font-weight:600;color:#111318;background:#FEF3C7;border:1px solid #11131840;border-radius:6px;padding:4px 12px;cursor:pointer;font-family:inherit;display:flex;align-items:center;gap:5px;}\n' +
-'.diag-cart-btn:hover{background:#FDE68A;}\n' +
-'.cart-badge{background:#111318;color:#FFFFFF;border-radius:10px;padding:0 5px;font-size:10px;font-weight:700;min-width:16px;text-align:center;}\n' +
+'.ctx-detail{font-size:11px;color:var(--muted);padding-left:6px;border-left:1px solid var(--line);margin-left:2px;}\n' +
+'.ctx-switch-btn{margin-left:auto;background:none;border:0.5px solid var(--line);border-radius:5px;padding:3px 9px;font-size:11px;font-weight:500;color:var(--muted);cursor:pointer;font-family:inherit;display:flex;align-items:center;gap:4px;white-space:nowrap;}\n' +
+'.ctx-switch-btn:hover{border-color:var(--ink);color:var(--ink);}\n' +
+'.ctx-clear-btn{width:26px;height:26px;background:none;border:0.5px solid var(--line);border-radius:6px;color:var(--muted);cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;}\n' +
+'.ctx-clear-btn:hover{border-color:var(--danger);color:var(--danger);}\n' +
+'.diag-toolbar{background:var(--sunken);border-bottom:0.5px solid var(--line);padding:7px 22px;display:flex;align-items:center;gap:8px;flex-shrink:0;}\n' +
+'.diag-clear-btn{font-size:11px;font-weight:500;color:var(--muted);background:none;border:0.5px solid var(--line);border-radius:6px;padding:3px 9px;cursor:pointer;font-family:inherit;display:flex;align-items:center;gap:4px;}\n' +
+'.diag-clear-btn:hover{background:var(--container-low);color:var(--ink);}\n' +
+'.diag-cart-btn{font-size:11px;font-weight:600;color:var(--chip-high-ink);background:var(--chip-high-bg);border:1px solid var(--brand);border-radius:6px;padding:4px 12px;cursor:pointer;font-family:inherit;display:flex;align-items:center;gap:5px;}\n' +
+'.diag-cart-btn:hover{background:var(--tint-warning);}\n' +
+'.cart-badge{background:var(--inverse);color:var(--ink-inverse);border-radius:10px;padding:0 5px;font-size:10px;font-weight:700;min-width:16px;text-align:center;}\n' +
 '.chat-area{flex:1;overflow-y:auto;padding:20px 24px;display:flex;flex-direction:column;gap:18px;}\n' +
-'.msg-system{display:flex;align-items:center;gap:5px;font-size:11px;color:#9CA3AF;justify-content:center;padding:2px 0;}\n' +
+'.msg-system{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--muted);justify-content:center;padding:2px 0;}\n' +
 '.msg-user{display:flex;flex-direction:column;align-items:flex-end;gap:4px;}\n' +
 '.msg-ctx-pill{display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:600;padding:2px 7px;border-radius:5px;border:1px solid;}\n' +
-'.msg-user-bubble{background:#1B3A2B;color:#FFF;border-radius:14px 14px 4px 14px;padding:11px 16px;max-width:60%;font-size:13px;line-height:1.5;}\n' +
+'.msg-user-bubble{background:var(--brand);color:var(--brand-on);border-radius:14px 14px 4px 14px;padding:11px 16px;max-width:60%;font-size:13px;line-height:1.5;}\n' +
 '.msg-ai{display:flex;gap:12px;align-items:flex-start;}\n' +
-'.ai-avatar{width:32px;height:32px;background:#111318;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:16px;color:#FFFFFF;flex-shrink:0;margin-top:2px;}\n' +
+'.ai-avatar{width:32px;height:32px;background:var(--inverse);border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:16px;color:var(--ink-inverse);flex-shrink:0;margin-top:2px;}\n' +
 '.ai-bubble{flex:1;min-width:0;}\n' +
-'.response-card{background:#FFF;border:0.5px solid #E8E4DF;border-radius:12px;overflow:hidden;}\n' +
-'.rc-header{padding:12px 16px 10px;border-bottom:0.5px solid #F0EDE9;}\n' +
+'.response-card{background:var(--surface);border:0.5px solid var(--line);border-radius:12px;overflow:hidden;}\n' +
+'.rc-header{padding:12px 16px 10px;border-bottom:0.5px solid var(--container);}\n' +
 '.rc-meta{display:flex;align-items:center;gap:8px;margin-bottom:6px;}\n' +
-'.rc-tag{font-size:10px;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:#9CA3AF;}\n' +
-'.rc-title{font-size:14px;font-weight:700;color:#111318;line-height:1.3;}\n' +
+'.rc-tag{font-size:10px;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:var(--muted);}\n' +
+'.rc-title{font-size:14px;font-weight:700;color:var(--ink);line-height:1.3;}\n' +
 '.rc-body{padding:14px 16px;display:flex;flex-direction:column;gap:14px;}\n' +
-'p.rp{margin:0;font-size:13px;color:#3A3D4A;line-height:1.65;}\n' +
+'p.rp{margin:0;font-size:13px;color:var(--ink);line-height:1.65;}\n' +
 '.rc-section{display:flex;flex-direction:column;gap:6px;}\n' +
-'.rc-section-lbl{font-size:10px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:#B0AAA3;}\n' +
+'.rc-section-lbl{font-size:10px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:var(--muted);}\n' +
 '.rc-steps{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px;}\n' +
-'.rc-steps li{font-size:12.5px;color:#3A3D4A;line-height:1.55;}\n' +
+'.rc-steps li{font-size:12.5px;color:var(--ink);line-height:1.55;}\n' +
 '.rc-chips{display:flex;flex-wrap:wrap;gap:5px;}\n' +
 '.rc-chip{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:5px;font-size:11px;font-weight:500;cursor:pointer;border:1px solid;}\n' +
-'.rc-chip-manual{background:#FFFBEB;color:#1A1A1A;border-color:#FDE68A;}\n' +
-'.rc-chip-manual:hover{background:#FEF3C7;}\n' +
-'.rc-chip-fc{background:#FEF3C7;color:#92400E;border-color:#FDE68A;}\n' +
-'.rc-chip-fc:hover{background:#FDE68A;}\n' +
+'.rc-chip-manual{background:var(--chip-high-bg);color:var(--chip-high-ink);border-color:var(--brand);}\n' +
+'.rc-chip-manual:hover{background:var(--tint-warning);}\n' +
+'.rc-chip-fc{background:var(--chip-high-bg);color:var(--chip-warning);border-color:var(--brand);}\n' +
+'.rc-chip-fc:hover{background:var(--tint-warning);}\n' +
 '.rc-parts{display:grid;grid-template-columns:repeat(auto-fill,minmax(195px,1fr));gap:8px;}\n' +
-'.rc-part-card{background:#FAFAF8;border:0.5px solid #E8E4DF;border-radius:9px;padding:10px 12px;display:flex;flex-direction:column;gap:4px;}\n' +
+'.rc-part-card{background:var(--sunken);border:0.5px solid var(--line);border-radius:9px;padding:10px 12px;display:flex;flex-direction:column;gap:4px;}\n' +
 '.rc-part-no{font-size:11px;font-weight:700;color:#7C6FF7;font-family:monospace;}\n' +
-'.rc-part-desc{font-size:12px;color:#3A3D4A;flex:1;line-height:1.4;}\n' +
+'.rc-part-desc{font-size:12px;color:var(--ink);flex:1;line-height:1.4;}\n' +
 '.rc-part-foot{display:flex;align-items:center;justify-content:space-between;margin-top:6px;}\n' +
-'.rc-part-price{font-size:12px;font-weight:600;color:#111318;}\n' +
-'.rc-part-btn{font-size:11px;font-weight:600;color:#1A1A1A;background:#FFFBEB;border:1px solid #FDE68A;border-radius:5px;padding:3px 8px;cursor:pointer;font-family:inherit;display:flex;align-items:center;gap:3px;}\n' +
-'.rc-part-btn:hover{background:#FEF3C7;}\n' +
-'.rc-part-btn-added{color:#111318;background:#F0FDF4;border-color:#BBF7D0;cursor:default;}\n' +
-'#diag-cart-panel{width:300px;flex-shrink:0;border-left:0.5px solid #E8E4DF;background:#FAFAF8;display:flex;flex-direction:column;overflow:hidden;}\n' +
-'.cart-header{padding:14px 16px;border-bottom:0.5px solid #E8E4DF;display:flex;align-items:center;justify-content:space-between;background:#FFF;flex-shrink:0;}\n' +
-'.cart-title{font-size:13px;font-weight:700;color:#111318;display:flex;align-items:center;gap:6px;}\n' +
-'.cart-close-btn{width:24px;height:24px;background:none;border:none;cursor:pointer;color:#9CA3AF;display:flex;align-items:center;justify-content:center;border-radius:4px;}\n' +
-'.cart-close-btn:hover{background:#F0EDE9;color:#3A3D4A;}\n' +
+'.rc-part-price{font-size:12px;font-weight:600;color:var(--ink);}\n' +
+'.rc-part-btn{font-size:11px;font-weight:600;color:var(--chip-high-ink);background:var(--chip-high-bg);border:1px solid var(--brand);border-radius:5px;padding:3px 8px;cursor:pointer;font-family:inherit;display:flex;align-items:center;gap:3px;}\n' +
+'.rc-part-btn:hover{background:var(--tint-warning);}\n' +
+'.rc-part-btn-added{color:var(--success);background:var(--tint-success);border-color:var(--success);cursor:default;}\n' +
+'#diag-cart-panel{width:300px;flex-shrink:0;border-left:0.5px solid var(--line);background:var(--sunken);display:flex;flex-direction:column;overflow:hidden;}\n' +
+'.cart-header{padding:14px 16px;border-bottom:0.5px solid var(--line);display:flex;align-items:center;justify-content:space-between;background:var(--surface);flex-shrink:0;}\n' +
+'.cart-title{font-size:13px;font-weight:700;color:var(--ink);display:flex;align-items:center;gap:6px;}\n' +
+'.cart-close-btn{width:24px;height:24px;background:none;border:none;cursor:pointer;color:var(--muted);display:flex;align-items:center;justify-content:center;border-radius:4px;}\n' +
+'.cart-close-btn:hover{background:var(--container);color:var(--ink);}\n' +
 '.cart-rows{flex:1;overflow-y:auto;padding:12px 14px;display:flex;flex-direction:column;gap:10px;}\n' +
-'.cart-row{background:#FFF;border:0.5px solid #E8E4DF;border-radius:8px;padding:11px 12px;display:flex;align-items:center;gap:8px;}\n' +
+'.cart-row{background:var(--surface);border:0.5px solid var(--line);border-radius:8px;padding:11px 12px;display:flex;align-items:center;gap:8px;}\n' +
 '.cart-row-info{flex:1;min-width:0;}\n' +
 '.cart-row-no{font-size:11px;font-weight:700;color:#7C6FF7;font-family:monospace;}\n' +
-'.cart-row-desc{font-size:11px;color:#5C6070;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}\n' +
+'.cart-row-desc{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}\n' +
 '.cart-row-right{display:flex;align-items:center;gap:6px;flex-shrink:0;}\n' +
 '.cart-qty-ctrl{display:flex;align-items:center;gap:2px;}\n' +
-'.cart-qty-ctrl button{width:20px;height:20px;background:#F0EDE9;border:none;border-radius:4px;cursor:pointer;font-size:13px;line-height:1;color:#3A3D4A;display:flex;align-items:center;justify-content:center;}\n' +
-'.cart-qty-ctrl span{font-size:12px;font-weight:600;color:#111318;width:20px;text-align:center;}\n' +
-'.cart-row-price{font-size:11px;font-weight:600;color:#111318;width:46px;text-align:right;}\n' +
-'.cart-row-del{width:22px;height:22px;background:none;border:none;cursor:pointer;color:#B0AAA3;display:flex;align-items:center;justify-content:center;border-radius:4px;}\n' +
-'.cart-row-del:hover{background:#FEE2E2;color:#B91C1C;}\n' +
-'.cart-footer{border-top:0.5px solid #E8E4DF;padding:14px 16px;background:#FFF;flex-shrink:0;}\n' +
-'.cart-total{font-size:13px;color:#3A3D4A;margin-bottom:10px;}\n' +
+'.cart-qty-ctrl button{width:20px;height:20px;background:var(--container);border:none;border-radius:4px;cursor:pointer;font-size:13px;line-height:1;color:var(--ink);display:flex;align-items:center;justify-content:center;}\n' +
+'.cart-qty-ctrl span{font-size:12px;font-weight:600;color:var(--ink);width:20px;text-align:center;}\n' +
+'.cart-row-price{font-size:11px;font-weight:600;color:var(--ink);width:46px;text-align:right;}\n' +
+'.cart-row-del{width:22px;height:22px;background:none;border:none;cursor:pointer;color:var(--muted);display:flex;align-items:center;justify-content:center;border-radius:4px;}\n' +
+'.cart-row-del:hover{background:var(--tint-danger);color:var(--danger);}\n' +
+'.cart-footer{border-top:0.5px solid var(--line);padding:14px 16px;background:var(--surface);flex-shrink:0;}\n' +
+'.cart-total{font-size:13px;color:var(--ink);margin-bottom:10px;}\n' +
 '.cart-actions{display:flex;flex-direction:column;gap:6px;}\n' +
 '.cart-action-btn{width:100%;padding:8px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit;border:1px solid;display:flex;align-items:center;justify-content:center;gap:5px;}\n' +
-'.cart-action-secondary{background:#F5F2EE;color:#3A3D4A;border-color:#E2DDD8;}\n' +
-'.cart-action-secondary:hover{background:#EAE6E1;}\n' +
-'.cart-action-primary{background:#111318;color:#FFFFFF;border-color:#0D0D0D;}\n' +
-'.cart-action-primary:hover{background:#0D0D0D;}\n' +
-'.input-area{background:#FFF;border-top:0.5px solid #E8E4DF;padding:14px 24px;flex-shrink:0;}\n' +
+'.cart-action-secondary{background:var(--container-low);color:var(--ink);border-color:var(--line);}\n' +
+'.cart-action-secondary:hover{background:var(--container);}\n' +
+'.cart-action-primary{background:var(--inverse);color:var(--ink-inverse);border-color:var(--inverse);}\n' +
+'.cart-action-primary:hover{opacity:.85;}\n' +
+'.input-area{background:var(--surface);border-top:0.5px solid var(--line);padding:14px 24px;flex-shrink:0;}\n' +
 '.input-row{display:flex;align-items:flex-end;gap:10px;}\n' +
 '.input-wrap{flex:1;position:relative;}\n' +
-'.input-box{width:100%;min-height:44px;max-height:120px;background:#F5F2EE;border:1.5px solid #E2DDD8;border-radius:12px;padding:11px 16px;font-size:13px;font-family:inherit;color:#111318;outline:none;resize:none;line-height:1.5;box-sizing:border-box;}\n' +
-'.input-box:focus{border-color:#111318;background:#FFF;}\n' +
-'.input-box::placeholder{color:#B0AAA3;}\n' +
-'.send-btn{width:44px;height:44px;background:#111318;border:none;border-radius:10px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:18px;color:#FFFFFF;flex-shrink:0;}\n' +
-'.send-btn:hover{background:#0D0D0D;}\n' +
+'.input-box{width:100%;min-height:44px;max-height:120px;background:var(--container-low);border:1.5px solid var(--line);border-radius:12px;padding:11px 16px;font-size:13px;font-family:inherit;color:var(--ink);outline:none;resize:none;line-height:1.5;box-sizing:border-box;}\n' +
+'.input-box:focus{border-color:var(--ink);background:var(--surface);}\n' +
+'.input-box::placeholder{color:var(--muted);}\n' +
+'.send-btn{width:44px;height:44px;background:var(--brand);border:none;border-radius:10px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:18px;color:var(--brand-on);flex-shrink:0;}\n' +
+'.send-btn:hover{background:var(--brand-pressed);}\n' +
 '.input-hints{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;}\n' +
-'.hint-chip{background:#F5F2EE;border-radius:5px;padding:3px 9px;cursor:pointer;color:#7A7F8E;font-size:11px;}\n' +
-'.hint-chip:hover{background:#FEF3C7;color:#111318;}\n' +
+'.hint-chip{background:var(--container-low);border-radius:5px;padding:3px 9px;cursor:pointer;color:var(--muted);font-size:11px;}\n' +
+'.hint-chip:hover{background:var(--chip-high-bg);color:var(--chip-high-ink);}\n' +
 '#diag-mobile-overlay{display:none;position:fixed;inset:0;z-index:900;background:rgba(10,12,18,.72);backdrop-filter:blur(4px);align-items:center;justify-content:center;}\n' +
 '#diag-mobile-overlay.open{display:flex;}\n' +
 '.mob-shell{width:390px;height:780px;border-radius:44px;background:#1A1C22;box-shadow:0 0 0 10px #111,0 0 0 12px #2A2D35,0 32px 80px rgba(0,0,0,.7);display:flex;flex-direction:column;overflow:hidden;position:relative;flex-shrink:0;}\n' +
@@ -713,75 +713,75 @@ SE.views.diagnostics = function(el, p) {
 '.mob-notch-dot{width:10px;height:10px;border-radius:50%;background:#1A1C22;border:1.5px solid #333;}\n' +
 '.mob-status{height:44px;background:#0F1117;display:flex;align-items:flex-end;justify-content:space-between;padding:0 20px 6px;font-size:11px;font-weight:600;color:#E0E0E0;flex-shrink:0;}\n' +
 '.mob-status-icons{display:flex;gap:5px;align-items:center;}\n' +
-'.mob-screen{flex:1;background:#F5F2EE;display:flex;flex-direction:column;overflow:hidden;border-bottom-left-radius:32px;border-bottom-right-radius:32px;}\n' +
+'.mob-screen{flex:1;background:var(--container-low);display:flex;flex-direction:column;overflow:hidden;border-bottom-left-radius:32px;border-bottom-right-radius:32px;}\n' +
 '.mob-topbar{background:#1F2330;padding:10px 16px;display:flex;align-items:center;gap:8px;flex-shrink:0;}\n' +
 '.mob-topbar-title{font-size:13px;font-weight:700;color:#FFF;flex:1;}\n' +
-'.mob-ctx{background:#FFF;border-bottom:0.5px solid #E8E4DF;padding:7px 14px;display:flex;align-items:center;gap:6px;flex-shrink:0;}\n' +
+'.mob-ctx{background:var(--surface);border-bottom:0.5px solid var(--line);padding:7px 14px;display:flex;align-items:center;gap:6px;flex-shrink:0;}\n' +
 '.mob-ctx-label{font-size:11px;font-weight:600;flex:1;}\n' +
-'.mob-ctx-switch{font-size:10px;color:#9CA3AF;background:none;border:0.5px solid #E2DDD8;border-radius:5px;padding:2px 7px;cursor:pointer;font-family:inherit;}\n' +
+'.mob-ctx-switch{font-size:10px;color:var(--muted);background:none;border:0.5px solid var(--line);border-radius:5px;padding:2px 7px;cursor:pointer;font-family:inherit;}\n' +
 '.mob-chat{flex:1;overflow-y:auto;padding:12px 14px;display:flex;flex-direction:column;gap:12px;}\n' +
 '.mob-msg-user{display:flex;justify-content:flex-end;}\n' +
-'.mob-msg-user-bub{background:#1B3A2B;color:#FFF;border-radius:14px 14px 4px 14px;padding:9px 13px;max-width:78%;font-size:12px;line-height:1.5;}\n' +
+'.mob-msg-user-bub{background:var(--brand);color:var(--brand-on);border-radius:14px 14px 4px 14px;padding:9px 13px;max-width:78%;font-size:12px;line-height:1.5;}\n' +
 '.mob-msg-ai{display:flex;gap:8px;align-items:flex-start;}\n' +
-'.mob-ai-av{width:26px;height:26px;background:#111318;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:13px;color:#FFFFFF;flex-shrink:0;margin-top:2px;}\n' +
-'.mob-ai-card{background:#FFF;border:0.5px solid #E8E4DF;border-radius:10px;overflow:hidden;flex:1;min-width:0;}\n' +
-'.mob-card-head{padding:9px 12px 8px;border-bottom:0.5px solid #F0EDE9;}\n' +
-'.mob-card-tag{font-size:9px;font-weight:700;letter-spacing:.8px;color:#9CA3AF;text-transform:uppercase;margin-bottom:3px;}\n' +
-'.mob-card-title{font-size:12px;font-weight:700;color:#111318;line-height:1.3;}\n' +
-'.mob-card-body{padding:10px 12px;font-size:11.5px;color:#3A3D4A;line-height:1.6;}\n' +
+'.mob-ai-av{width:26px;height:26px;background:var(--inverse);border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--ink-inverse);flex-shrink:0;margin-top:2px;}\n' +
+'.mob-ai-card{background:var(--surface);border:0.5px solid var(--line);border-radius:10px;overflow:hidden;flex:1;min-width:0;}\n' +
+'.mob-card-head{padding:9px 12px 8px;border-bottom:0.5px solid var(--container);}\n' +
+'.mob-card-tag{font-size:9px;font-weight:700;letter-spacing:.8px;color:var(--muted);text-transform:uppercase;margin-bottom:3px;}\n' +
+'.mob-card-title{font-size:12px;font-weight:700;color:var(--ink);line-height:1.3;}\n' +
+'.mob-card-body{padding:10px 12px;font-size:11.5px;color:var(--ink);line-height:1.6;}\n' +
 '.mob-card-steps{margin:6px 0 0;padding-left:16px;display:flex;flex-direction:column;gap:4px;}\n' +
-'.mob-card-steps li{font-size:11px;color:#3A3D4A;line-height:1.5;}\n' +
+'.mob-card-steps li{font-size:11px;color:var(--ink);line-height:1.5;}\n' +
 '.mob-parts{display:flex;flex-direction:column;gap:5px;margin-top:8px;}\n' +
-'.mob-part-row{display:flex;align-items:center;gap:8px;background:#FAFAF8;border:0.5px solid #E8E4DF;border-radius:7px;padding:7px 9px;}\n' +
+'.mob-part-row{display:flex;align-items:center;gap:8px;background:var(--sunken);border:0.5px solid var(--line);border-radius:7px;padding:7px 9px;}\n' +
 '.mob-part-no{font-size:10px;font-weight:700;color:#7C6FF7;font-family:monospace;flex-shrink:0;}\n' +
-'.mob-part-desc{font-size:10.5px;color:#3A3D4A;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}\n' +
-'.mob-part-price{font-size:10px;font-weight:600;color:#111318;flex-shrink:0;}\n' +
-'.mob-add-btn{font-size:10px;font-weight:600;color:#1A1A1A;background:#FFFBEB;border:1px solid #FDE68A;border-radius:4px;padding:2px 7px;cursor:pointer;font-family:inherit;flex-shrink:0;white-space:nowrap;}\n' +
-'.mob-add-btn.added{color:#111318;background:#F0FDF4;border-color:#BBF7D0;cursor:default;}\n' +
+'.mob-part-desc{font-size:10.5px;color:var(--ink);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}\n' +
+'.mob-part-price{font-size:10px;font-weight:600;color:var(--ink);flex-shrink:0;}\n' +
+'.mob-add-btn{font-size:10px;font-weight:600;color:var(--chip-high-ink);background:var(--chip-high-bg);border:1px solid var(--brand);border-radius:4px;padding:2px 7px;cursor:pointer;font-family:inherit;flex-shrink:0;white-space:nowrap;}\n' +
+'.mob-add-btn.added{color:var(--success);background:var(--tint-success);border-color:var(--success);cursor:default;}\n' +
 '.mob-fc-chips{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px;}\n' +
-'.mob-fc-chip{font-size:10px;font-weight:600;background:#FEF3C7;color:#92400E;border:1px solid #FDE68A;border-radius:4px;padding:2px 7px;cursor:pointer;}\n' +
-'.mob-input-area{background:#FFF;border-top:0.5px solid #E8E4DF;padding:10px 14px 14px;flex-shrink:0;}\n' +
+'.mob-fc-chip{font-size:10px;font-weight:600;background:var(--chip-high-bg);color:var(--chip-warning);border:1px solid var(--brand);border-radius:4px;padding:2px 7px;cursor:pointer;}\n' +
+'.mob-input-area{background:var(--surface);border-top:0.5px solid var(--line);padding:10px 14px 14px;flex-shrink:0;}\n' +
 '.mob-hints{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:7px;}\n' +
-'.mob-hint{background:#F5F2EE;border-radius:4px;padding:3px 7px;font-size:10px;color:#7A7F8E;cursor:pointer;}\n' +
-'.mob-hint:hover{background:#FEF3C7;color:#111318;}\n' +
+'.mob-hint{background:var(--container-low);border-radius:4px;padding:3px 7px;font-size:10px;color:var(--muted);cursor:pointer;}\n' +
+'.mob-hint:hover{background:var(--chip-high-bg);color:var(--chip-high-ink);}\n' +
 '.mob-input-row{display:flex;gap:8px;align-items:flex-end;}\n' +
-'.mob-input-box{flex:1;background:#F5F2EE;border:1.5px solid #E2DDD8;border-radius:10px;padding:9px 12px;font-size:12px;font-family:inherit;color:#111318;outline:none;resize:none;min-height:38px;max-height:80px;line-height:1.45;box-sizing:border-box;}\n' +
-'.mob-input-box:focus{border-color:#111318;background:#FFF;}\n' +
-'.mob-send{width:38px;height:38px;background:#111318;border:none;border-radius:9px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:#FFFFFF;flex-shrink:0;}\n' +
+'.mob-input-box{flex:1;background:var(--container-low);border:1.5px solid var(--line);border-radius:10px;padding:9px 12px;font-size:12px;font-family:inherit;color:var(--ink);outline:none;resize:none;min-height:38px;max-height:80px;line-height:1.45;box-sizing:border-box;}\n' +
+'.mob-input-box:focus{border-color:var(--ink);background:var(--surface);}\n' +
+'.mob-send{width:38px;height:38px;background:var(--brand);border:none;border-radius:9px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--brand-on);flex-shrink:0;}\n' +
 '.mob-home-bar{height:20px;background:#0F1117;display:flex;align-items:center;justify-content:center;flex-shrink:0;border-radius:0 0 32px 32px;}\n' +
 '.mob-home-pill{width:100px;height:4px;background:#444;border-radius:2px;}\n' +
-'.mob-sessions-drawer{position:absolute;top:0;left:0;right:0;bottom:0;background:#F5F2EE;z-index:10;border-radius:44px;display:flex;flex-direction:column;overflow:hidden;transform:translateX(-100%);transition:transform .25s ease;}\n' +
+'.mob-sessions-drawer{position:absolute;top:0;left:0;right:0;bottom:0;background:var(--container-low);z-index:10;border-radius:44px;display:flex;flex-direction:column;overflow:hidden;transform:translateX(-100%);transition:transform .25s ease;}\n' +
 '.mob-sessions-drawer.open{transform:translateX(0);}\n' +
 '.mob-sessions-head{background:#1F2330;padding:52px 16px 12px;display:flex;align-items:center;gap:8px;flex-shrink:0;}\n' +
 '.mob-sessions-back{width:32px;height:32px;background:rgba(255,255,255,.1);border:none;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#FFF;cursor:pointer;flex-shrink:0;}\n' +
 '.mob-sessions-title{font-size:14px;font-weight:700;color:#FFF;flex:1;}\n' +
-'.mob-sessions-new{display:inline-flex;align-items:center;gap:4px;background:#111318;border:none;border-radius:8px;padding:6px 12px;font-size:11px;font-weight:700;color:#FFFFFF;cursor:pointer;font-family:inherit;}\n' +
+'.mob-sessions-new{display:inline-flex;align-items:center;gap:4px;background:var(--inverse);border:none;border-radius:8px;padding:6px 12px;font-size:11px;font-weight:700;color:var(--ink-inverse);cursor:pointer;font-family:inherit;}\n' +
 '.mob-sessions-list{flex:1;overflow-y:auto;padding:10px 12px;display:flex;flex-direction:column;gap:4px;}\n' +
-'.mob-sess-item{background:#FFF;border:0.5px solid #E8E4DF;border-radius:10px;padding:10px 12px;cursor:pointer;display:flex;align-items:center;gap:8px;}\n' +
-'.mob-sess-item:hover,.mob-sess-item:active{background:#FEF3C7;border-color:#11131840;}\n' +
-'.mob-sess-item.active{background:#FEF3C7;border-color:#111318;}\n' +
-'.mob-sess-icon{width:28px;height:28px;border-radius:7px;background:#FEF3C7;display:flex;align-items:center;justify-content:center;color:#111318;flex-shrink:0;}\n' +
+'.mob-sess-item{background:var(--surface);border:0.5px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer;display:flex;align-items:center;gap:8px;}\n' +
+'.mob-sess-item:hover,.mob-sess-item:active{background:var(--chip-high-bg);border-color:var(--brand);}\n' +
+'.mob-sess-item.active{background:var(--chip-high-bg);border-color:var(--brand);}\n' +
+'.mob-sess-icon{width:28px;height:28px;border-radius:7px;background:var(--chip-high-bg);display:flex;align-items:center;justify-content:center;color:var(--chip-high-ink);flex-shrink:0;}\n' +
 '.mob-sess-body{flex:1;min-width:0;}\n' +
-'.mob-sess-title{font-size:12px;font-weight:600;color:#111318;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}\n' +
-'.mob-sess-time{font-size:10px;color:#9CA3AF;margin-top:2px;}\n' +
-'.mob-sess-del{width:28px;height:28px;background:none;border:none;border-radius:6px;color:#C0BAB3;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;}\n' +
-'.mob-sess-del:hover{background:#FEE2E2;color:#B91C1C;}\n' +
-'.mob-cart-sheet{position:absolute;bottom:20px;left:0;right:0;background:#FFF;border-radius:20px 20px 0 0;box-shadow:0 -4px 30px rgba(0,0,0,.25);padding:14px 16px 20px;transform:translateY(100%);transition:transform .25s ease;max-height:60%;overflow-y:auto;}\n' +
+'.mob-sess-title{font-size:12px;font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}\n' +
+'.mob-sess-time{font-size:10px;color:var(--muted);margin-top:2px;}\n' +
+'.mob-sess-del{width:28px;height:28px;background:none;border:none;border-radius:6px;color:var(--muted);cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;}\n' +
+'.mob-sess-del:hover{background:var(--tint-danger);color:var(--danger);}\n' +
+'.mob-cart-sheet{position:absolute;bottom:20px;left:0;right:0;background:var(--surface);border-radius:20px 20px 0 0;box-shadow:0 -4px 30px rgba(0,0,0,.25);padding:14px 16px 20px;transform:translateY(100%);transition:transform .25s ease;max-height:60%;overflow-y:auto;}\n' +
 '.mob-cart-sheet.open{transform:translateY(0);}\n' +
-'.mob-cart-sheet-handle{width:36px;height:4px;background:#E0DAD4;border-radius:2px;margin:0 auto 12px;}\n' +
-'.mob-cart-sheet-title{font-size:13px;font-weight:700;color:#111318;margin-bottom:10px;display:flex;align-items:center;gap:6px;}\n' +
-'.mob-cart-item{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:0.5px solid #F0EDE9;}\n' +
+'.mob-cart-sheet-handle{width:36px;height:4px;background:var(--line);border-radius:2px;margin:0 auto 12px;}\n' +
+'.mob-cart-sheet-title{font-size:13px;font-weight:700;color:var(--ink);margin-bottom:10px;display:flex;align-items:center;gap:6px;}\n' +
+'.mob-cart-item{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:0.5px solid var(--container);}\n' +
 '.mob-cart-item-info{flex:1;min-width:0;}\n' +
 '.mob-cart-item-no{font-size:10px;font-weight:700;color:#7C6FF7;font-family:monospace;}\n' +
-'.mob-cart-item-desc{font-size:11px;color:#5C6070;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}\n' +
+'.mob-cart-item-desc{font-size:11px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}\n' +
 '.mob-cart-footer{margin-top:10px;}\n' +
-'.mob-cart-total{font-size:12px;color:#3A3D4A;margin-bottom:8px;}\n' +
-'.mob-cart-cta{width:100%;padding:11px;background:#111318;color:#FFFFFF;border:none;border-radius:10px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;}\n' +
+'.mob-cart-total{font-size:12px;color:var(--ink);margin-bottom:8px;}\n' +
+'.mob-cart-cta{width:100%;padding:11px;background:var(--brand);color:var(--brand-on);border:none;border-radius:10px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;}\n' +
 '.mob-overlay-close{position:absolute;top:24px;right:24px;width:36px;height:36px;background:rgba(255,255,255,.12);border:none;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;color:#FFF;}\n' +
 '.mob-overlay-close:hover{background:rgba(255,255,255,.22);}\n' +
 '.mob-preview-label{position:absolute;top:24px;left:24px;font-size:11px;font-weight:700;color:rgba(255,255,255,.5);letter-spacing:.8px;text-transform:uppercase;}\n' +
-'.mob-toggle-btn{display:inline-flex;align-items:center;gap:5px;background:#F5F2EE;border:0.5px solid #E2DDD8;border-radius:7px;padding:5px 11px;font-size:11px;font-weight:600;color:#7A7F8E;cursor:pointer;font-family:inherit;}\n' +
-'.mob-toggle-btn:hover{background:#FEF3C7;color:#111318;border-color:#11131840;}\n';
+'.mob-toggle-btn{display:inline-flex;align-items:center;gap:5px;background:var(--container-low);border:0.5px solid var(--line);border-radius:7px;padding:5px 11px;font-size:11px;font-weight:600;color:var(--muted);cursor:pointer;font-family:inherit;}\n' +
+'.mob-toggle-btn:hover{background:var(--chip-high-bg);color:var(--chip-high-ink);border-color:var(--brand);}\n'
   document.head.appendChild(_diagStyle);
 
   var _diagWrap = document.createElement('div');
@@ -799,7 +799,7 @@ SE.views.diagnostics = function(el, p) {
         'Cart <span class="cart-badge">0</span>' +
       '</button>' +
       '<button class="mob-toggle-btn" onclick="diagToggleMobile()" style="margin-left:auto;" title="Preview mobile experience">' + SE.icon('apps') + ' Mobile view</button>' +
-      '<span style="font-size:11px;color:#9CA3AF;margin-left:12px;">Skyjack SJIII 3219 · SmartEquip AI</span>' +
+      '<span style="font-size:11px;color:var(--muted);margin-left:12px;">Skyjack SJIII 3219 · SmartEquip AI</span>' +
     '</div>' +
     '<div class="chat-area" id="diag-chat-area"></div>' +
     '<div class="input-area">' +
@@ -840,15 +840,15 @@ SE.views.diagnostics = function(el, p) {
         '<button onclick="diagMobOpenSessions()" style="width:30px;height:30px;background:rgba(255,255,255,.08);border:none;border-radius:7px;display:flex;align-items:center;justify-content:center;color:#A0A8C0;cursor:pointer;flex-shrink:0;" title="All chats">' + SE.icon('menu-burger') + '</button>' +
         '<div class="mob-topbar-title">Diagnostic Assistant</div>' +
         '<div style="display:flex;gap:6px;align-items:center;">' +
-          '<div id="mob-cart-btn" onclick="diagMobToggleCart()" style="display:none;position:relative;width:32px;height:32px;background:#FEF3C7;border:1px solid #11131840;border-radius:8px;align-items:center;justify-content:center;color:#111318;cursor:pointer;flex-shrink:0;">' +
+          '<div id="mob-cart-btn" onclick="diagMobToggleCart()" style="display:none;position:relative;width:32px;height:32px;background:var(--chip-high-bg);border:1px solid var(--brand);border-radius:8px;align-items:center;justify-content:center;color:var(--chip-high-ink);cursor:pointer;flex-shrink:0;">' +
             SE.icon('shopping-cart') +
-            '<span id="mob-cart-badge" style="position:absolute;top:-4px;right:-4px;background:#111318;color:#FFF;border-radius:8px;padding:0 4px;font-size:9px;font-weight:800;display:none;"></span>' +
+            '<span id="mob-cart-badge" style="position:absolute;top:-4px;right:-4px;background:var(--inverse);color:var(--ink-inverse);border-radius:8px;padding:0 4px;font-size:9px;font-weight:800;display:none;"></span>' +
           '</div>' +
         '</div>' +
       '</div>' +
       '<div class="mob-ctx" id="mob-ctx-bar">' +
         SE.icon('comment') +
-        '<span class="mob-ctx-label" style="color:#8A8FA8;">General</span>' +
+        '<span class="mob-ctx-label" style="color:var(--muted);">General</span>' +
         '<button class="mob-ctx-switch" onclick="diagSwitchContext()">Switch</button>' +
       '</div>' +
       '<div class="mob-chat" id="mob-chat-area"></div>' +
@@ -896,9 +896,9 @@ SE.views.diagnostics = function(el, p) {
   document.getElementById('diag-clear-btn').addEventListener('click', function() {
     SE.ui.dialog({
       title: 'Clear chat?',
-      body: '<p style="font-size:13px;color:#3A3D4A;margin:0;">Clear all messages in this conversation?</p>',
+      body: '<p style="font-size:13px;color:var(--ink);margin:0;">Clear all messages in this conversation?</p>',
       foot: '<button data-dlg-close>Cancel</button>' +
-            '<button data-dlg-close onclick="window._diagClearConfirm()" style="background:#111318;color:#FFF;border:none;border-radius:7px;padding:6px 16px;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit;margin-left:8px;">Clear</button>'
+            '<button data-dlg-close onclick="window._diagClearConfirm()" style="background:var(--inverse);color:var(--ink-inverse);border:none;border-radius:7px;padding:6px 16px;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit;margin-left:8px;">Clear</button>'
     });
   });
 
@@ -919,15 +919,15 @@ SE.views.diagnostics = function(el, p) {
     if (!history.length) {
       area.innerHTML =
         '<div style="text-align:center;padding:32px 14px;">' +
-          '<div style="width:40px;height:40px;background:#FEF3C7;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;color:#111318;margin:0 auto 10px;">' + SE.icon('star') + '</div>' +
-          '<div style="font-size:13px;font-weight:600;color:#111318;margin-bottom:5px;">SmartEquip AI</div>' +
-          '<div style="font-size:11.5px;color:#9CA3AF;line-height:1.6;">Describe a fault code, symptom, or ask about a service interval.</div>' +
+          '<div style="width:40px;height:40px;background:var(--chip-high-bg);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;color:var(--chip-high-ink);margin:0 auto 10px;">' + SE.icon('star') + '</div>' +
+          '<div style="font-size:13px;font-weight:600;color:var(--ink);margin-bottom:5px;">SmartEquip AI</div>' +
+          '<div style="font-size:11.5px;color:var(--muted);line-height:1.6;">Describe a fault code, symptom, or ask about a service interval.</div>' +
         '</div>';
       return;
     }
     area.innerHTML = history.map(function(msg) {
       if (msg.role === 'system') {
-        return '<div style="text-align:center;font-size:10px;color:#B0AAA3;padding:2px 0;">' + escHtml(msg.text) + '</div>';
+        return '<div style="text-align:center;font-size:10px;color:var(--muted);padding:2px 0;">' + escHtml(msg.text) + '</div>';
       }
       if (msg.role === 'user') {
         return '<div class="mob-msg-user"><div class="mob-msg-user-bub">' + escHtml(msg.text) + '</div></div>';
@@ -939,22 +939,22 @@ SE.views.diagnostics = function(el, p) {
               return '<span class="mob-fc-chip" onclick="diagMobSetInput(\'Fault code ' + fc + '\')">' + fc + '</span>';
             }).join('') + '</div>' : '';
         var stepsHtml = resp.steps && resp.steps.length
-          ? '<div style="font-size:10px;font-weight:700;letter-spacing:.7px;color:#B0AAA3;text-transform:uppercase;margin:8px 0 4px;">Procedure</div>' +
+          ? '<div style="font-size:10px;font-weight:700;letter-spacing:.7px;color:var(--muted);text-transform:uppercase;margin:8px 0 4px;">Procedure</div>' +
             '<ol class="mob-card-steps">' + resp.steps.map(function(s) { return '<li>' + renderMd(s) + '</li>'; }).join('') + '</ol>' : '';
         var manualsHtml = resp.manualRefs && resp.manualRefs.length
-          ? '<div style="font-size:10px;font-weight:700;letter-spacing:.7px;color:#B0AAA3;text-transform:uppercase;margin:8px 0 4px;">Manual References</div>' +
+          ? '<div style="font-size:10px;font-weight:700;letter-spacing:.7px;color:var(--muted);text-transform:uppercase;margin:8px 0 4px;">Manual References</div>' +
             '<div style="display:flex;flex-direction:column;gap:5px;">' + resp.manualRefs.map(function(ref) {
-              return '<div onclick="diagOpenManual(\'' + ref.id + '\',\'' + escHtml(ref.title) + '\')" style="display:flex;align-items:center;gap:8px;background:#FFFBEB;border:1px solid #FDE68A;border-radius:7px;padding:8px 10px;cursor:pointer;">' +
+              return '<div onclick="diagOpenManual(\'' + ref.id + '\',\'' + escHtml(ref.title) + '\')" style="display:flex;align-items:center;gap:8px;background:var(--chip-high-bg);border:1px solid var(--brand);border-radius:7px;padding:8px 10px;cursor:pointer;">' +
                 SE.icon('book-alt') +
                 '<div style="flex:1;min-width:0;">' +
-                  '<div style="font-size:10.5px;font-weight:600;color:#1A1A1A;line-height:1.3;">Ch.' + ref.chapter + ' — ' + escHtml(ref.title) + '</div>' +
-                  '<div style="font-size:10px;color:#6B9ECC;margin-top:1px;">Page ' + ref.page + (ref.summary ? ' · ' + escHtml(ref.summary.slice(0, 48)) + (ref.summary.length > 48 ? '…' : '') : '') + '</div>' +
+                  '<div style="font-size:10.5px;font-weight:600;color:var(--ink);line-height:1.3;">Ch.' + ref.chapter + ' — ' + escHtml(ref.title) + '</div>' +
+                  '<div style="font-size:10px;color:var(--link);margin-top:1px;">Page ' + ref.page + (ref.summary ? ' · ' + escHtml(ref.summary.slice(0, 48)) + (ref.summary.length > 48 ? '…' : '') : '') + '</div>' +
                 '</div>' +
                 SE.icon('external') +
               '</div>';
             }).join('') + '</div>' : '';
         var partsHtml = resp.parts && resp.parts.length
-          ? '<div style="font-size:10px;font-weight:700;letter-spacing:.7px;color:#B0AAA3;text-transform:uppercase;margin:8px 0 4px;">Recommended Parts</div>' +
+          ? '<div style="font-size:10px;font-weight:700;letter-spacing:.7px;color:var(--muted);text-transform:uppercase;margin:8px 0 4px;">Recommended Parts</div>' +
             '<div class="mob-parts">' + resp.parts.map(function(p) {
               var pi = partInfo(p);
               var inCart = cartHasItem(p);
@@ -976,7 +976,7 @@ SE.views.diagnostics = function(el, p) {
             '</div>' +
             '<div class="mob-card-body">' +
               fcHtml +
-              '<p style="margin:0;font-size:11.5px;color:#3A3D4A;line-height:1.6;">' + renderMd(resp.body) + '</p>' +
+              '<p style="margin:0;font-size:11.5px;color:var(--ink);line-height:1.6;">' + renderMd(resp.body) + '</p>' +
               stepsHtml +
               manualsHtml +
               partsHtml +
@@ -1023,12 +1023,12 @@ SE.views.diagnostics = function(el, p) {
         '</div>' +
         '<div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">' +
           '<div style="display:flex;align-items:center;gap:2px;">' +
-            '<button onclick="diagCartQty(' + i + ',-1);renderMobileCart();" style="width:22px;height:22px;background:#F0EDE9;border:none;border-radius:4px;cursor:pointer;font-size:13px;display:flex;align-items:center;justify-content:center;">−</button>' +
-            '<span style="font-size:11px;font-weight:600;color:#111318;width:20px;text-align:center;">' + item.qty + '</span>' +
-            '<button onclick="diagCartQty(' + i + ',1);renderMobileCart();" style="width:22px;height:22px;background:#F0EDE9;border:none;border-radius:4px;cursor:pointer;font-size:13px;display:flex;align-items:center;justify-content:center;">+</button>' +
+            '<button onclick="diagCartQty(' + i + ',-1);renderMobileCart();" style="width:22px;height:22px;background:var(--container);border:none;border-radius:4px;cursor:pointer;font-size:13px;display:flex;align-items:center;justify-content:center;">−</button>' +
+            '<span style="font-size:11px;font-weight:600;color:var(--ink);width:20px;text-align:center;">' + item.qty + '</span>' +
+            '<button onclick="diagCartQty(' + i + ',1);renderMobileCart();" style="width:22px;height:22px;background:var(--container);border:none;border-radius:4px;cursor:pointer;font-size:13px;display:flex;align-items:center;justify-content:center;">+</button>' +
           '</div>' +
-          (item.price ? '<span style="font-size:11px;font-weight:600;color:#111318;width:44px;text-align:right;">$' + (item.price * item.qty).toFixed(2) + '</span>' : '') +
-          '<button onclick="diagCartRemove(' + i + ');" title="Remove" style="width:24px;height:24px;background:none;border:none;border-radius:5px;cursor:pointer;color:#C0BAB3;display:flex;align-items:center;justify-content:center;">' + SE.icon('cross-small') + '</button>' +
+          (item.price ? '<span style="font-size:11px;font-weight:600;color:var(--ink);width:44px;text-align:right;">$' + (item.price * item.qty).toFixed(2) + '</span>' : '') +
+          '<button onclick="diagCartRemove(' + i + ');" title="Remove" style="width:24px;height:24px;background:none;border:none;border-radius:5px;cursor:pointer;color:var(--muted);display:flex;align-items:center;justify-content:center;">' + SE.icon('cross-small') + '</button>' +
         '</div>' +
       '</div>';
     }).join('');
@@ -1085,7 +1085,7 @@ SE.views.diagnostics = function(el, p) {
     var active = _DS.getActive();
     var activeId = active ? active.id : null;
     if (!sessions.length) {
-      list.innerHTML = '<div style="text-align:center;padding:32px 16px;font-size:12px;color:#9CA3AF;">No previous chats</div>';
+      list.innerHTML = '<div style="text-align:center;padding:32px 16px;font-size:12px;color:var(--muted);">No previous chats</div>';
       return;
     }
     list.innerHTML = sessions.map(function(s) {
