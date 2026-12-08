@@ -705,9 +705,9 @@ SE.views.diagnostics = function(el, p) {
 
   s.content.style.cssText = 'flex:1;display:flex;flex-direction:column;min-height:0;overflow:hidden;padding:0;max-width:none;gap:0;';
 
-  // Preserve the page-head (search bar + quickbar) already rendered by SE.shell
+  // Preserve the page-head and restore its padding (since .main padding is now 0)
   var _pageHead = s.content.querySelector('.page-head');
-  if (_pageHead) _pageHead.style.flexShrink = '0';
+  if (_pageHead) { _pageHead.style.flexShrink = '0'; _pageHead.style.padding = '32px 40px 24px'; }
 
   // Inject styles into <head> so they don't wipe the page-head
   var _diagStyle = document.createElement('style');
