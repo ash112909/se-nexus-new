@@ -698,7 +698,12 @@ SE.views.diagnostics = function(el, p) {
     body: ''
   });
 
-  s.content.style.cssText = 'flex:1;display:flex;flex-direction:column;min-height:0;overflow:hidden;padding:0;';
+  // Make .main and .content edge-to-edge flex containers for a proper full-height layout
+  var _mainEl = s.content.closest('.main');
+  var _mainOrigStyle = _mainEl ? _mainEl.style.cssText : '';
+  if (_mainEl) _mainEl.style.cssText = 'flex:1;display:flex;flex-direction:column;min-height:0;overflow:hidden;padding:0;';
+
+  s.content.style.cssText = 'flex:1;display:flex;flex-direction:column;min-height:0;overflow:hidden;padding:0;max-width:none;gap:0;';
 
   // Preserve the page-head (search bar + quickbar) already rendered by SE.shell
   var _pageHead = s.content.querySelector('.page-head');
@@ -840,7 +845,7 @@ SE.views.diagnostics = function(el, p) {
     '</div>' +
   '</div>' +
   '<div id="diag-cart-panel" style="display:none;"></div>' +
-'</div>' +
+'</div>';
 
   s.content.appendChild(_diagWrap);
 
@@ -874,6 +879,7 @@ SE.views.diagnostics = function(el, p) {
     if (pdfOv) pdfOv.remove();
     var styleEl = document.getElementById('diag-view-styles');
     if (styleEl) styleEl.remove();
+    if (_mainEl) _mainEl.style.cssText = _mainOrigStyle;
   }
 
   return cleanup;
