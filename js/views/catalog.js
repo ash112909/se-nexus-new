@@ -350,9 +350,9 @@ SE.views.catalog = function (el, p) {
 
   var s = SE.shell(el, {
     nav: 'catalog', title: 'Parts catalog', wide: true, crumbs: [['Home', 'home']],
-    sub: 'Browse by supplier, model, assembly group and sub-assembly. 2 connected catalogs.',
+    sub: 'Browse by supplier, model, assembly group and sub-assembly. ' + D.suppliers.filter(function(s){return s.status==='Connected';}).length + ' connected catalogs.',
     body: C.layout({}, p.wo,
-      UI.sec('Suppliers in your network · ' + D.suppliers.length, '<span class="sec-note">JLG and Skyjack are connected to Mid-County Rental</span>', supsHtml, 'h-sups')),
+      UI.sec('Suppliers in your network · ' + D.suppliers.length, '<span class="sec-note">' + D.suppliers.filter(function(s){return s.status==='Connected';}).length + ' suppliers connected to Mid-County Rental</span>', supsHtml, 'h-sups')),
   });
 
   return s.cleanup;
