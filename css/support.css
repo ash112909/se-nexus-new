@@ -166,6 +166,9 @@
   /* 6 columns: id | issue+asset | assignee | due | status | action */
   .ops-head,
   .ops-row { display: grid; grid-template-columns: 110px minmax(0,1fr) 80px 62px 120px 82px; gap: 0 10px; align-items: center; min-width: 0; }
+  /* orders variant: po | supplier+wo | placed | status chip | total | action */
+  .ops-orders .ops-head, .ops-orders .ops-row { grid-template-columns: 170px minmax(0,1fr) 90px 140px 110px; }
+  .ops-dblchev { width: 18px; height: 18px; color: #c94030; flex-shrink: 0; }
   .ops-head { padding: 0 0 7px; border-bottom: 1px solid var(--rule); }
   .ops-head > span { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); white-space: nowrap; overflow: hidden; }
   .ops-row { padding: 10px 0; border-bottom: 1px solid var(--rule); }

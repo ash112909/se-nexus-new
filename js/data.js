@@ -1587,23 +1587,6 @@ window.SE_DATA = {
  "updates": {
   "newBulletins": 3
  },
- "recentSearches": {
-  "parts": [
-   "JLG-4120-118",
-   "seal kit",
-   "hydraulic oil"
-  ],
-  "fleet": [
-   "FL-094",
-   "JL1930-044"
-  ],
-  "manuals": [
-   "seal replacement"
-  ],
-  "orders": [
-   "PO-7838"
-  ]
- },
  "bootStates": {
   "checking": "Checking version",
   "ready": "Ready"

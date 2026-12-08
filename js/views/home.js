@@ -29,8 +29,8 @@ SE.views.home = function (el, p) {
       .sort(function (a, b) { var ia = first.indexOf(a.id), ib = first.indexOf(b.id); return (ia < 0 ? 9 : ia) - (ib < 0 ? 9 : ib); });
   }
   function subline() {
-    var d = SE.tx.today(), n = active().length;
-    return d.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' }) + ' · ' + SE.location().name + ' · ' + n + ' active work order' + (n === 1 ? '' : 's');
+    var d = SE.tx.today();
+    return d.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' }) + ' · ' + SE.location().name;
   }
   function machineKey(w) { return Object.keys(D.machines).find(function (k) { return D.machines[k].name === w.machine; }); }
   function orderCard(w) {
@@ -57,10 +57,12 @@ SE.views.home = function (el, p) {
     var n = SE.pendingApprovals().length, sups = D.suppliers.length;
     var T = [['shopping-cart-check', n, n === 1 ? 'Approval waiting' : 'Approvals waiting', 'approvals', n > 0],
       ['clipboard-list', active().length, 'Active work orders', 'work-orders'],
-      ['tractor', Object.keys(D.machines).length, 'Assets', 'fleet'],
-      ['box', sups, 'Suppliers', 'catalog']];
+      ['truck-side', Object.keys(D.machines).length, 'Assets', 'fleet'],
+      ['building', sups, 'Suppliers', 'catalog']];
     return T.map(function (t) {
-      return '<li><a class="qt' + (t[4] ? ' on' : '') + '" href="#/' + t[3] + '">' + icon(t[0]) + '<b>' + t[1] + '</b><span>' + esc(t[2]) + '</span></a></li>';
+      return '<li><a class="qt' + (t[4] ? ' on' : '') + '" href="#/' + t[3] + '">' +
+        '<span class="qt-top">' + icon(t[0]) + icon('angle-small-right', 'qt-chev') + '</span>' +
+        '<b>' + t[1] + '</b><span>' + esc(t[2]) + '</span></a></li>';
     }).join('');
   }
   // ---------- Fleet news and updates (web.svg): recalls, bulletins and notices, then the newest how-to, 2 a row
@@ -119,7 +121,7 @@ SE.views.home = function (el, p) {
         '<ul class="qtiles" id="qtiles"></ul>' +
       '</section>' +
       '<section class="sec lay-8 ops-sec" aria-labelledby="h-ops">' +
-        '<div class="sec-head"><h2 id="h-ops">Orders &amp; approvals</h2><a class="sec-action" href="#/work-orders">View all' + icon('arrow-small-right') + '</a></div>' +
+        '<div class="sec-head"><h2 id="h-ops">Recent orders &amp; work orders</h2><a class="sec-action" href="#/work-orders">View all' + icon('arrow-small-right') + '</a></div>' +
         '<div id="ops-host"></div>' +
       '</section>' +
       '<section class="sec lay-4 net-sec" aria-labelledby="h-net">' + supplierNet() + '</section>' +
@@ -131,32 +133,57 @@ SE.views.home = function (el, p) {
   headEl.innerHTML = headEl.innerHTML.replace('__TOOLS__', SE.tools());
   if (SE.searchBox) { var f = headEl.querySelector('[data-search]'); if (f) SE.searchBox(f); }
 
-  // ---------- combined ops list: clean grid-column rows
+  // ---------- recent orders & work orders table (combined PO + WO feed)
   var stopOrders = null;
-  var OPS_HEAD = '<li class="ops-head" aria-hidden="true"><span>WO #</span><span>Issue</span><span>Assignee</span><span>Due</span><span>Status</span><span></span></li>';
-  function opsRow(w) {
-    var appr = D.approvals.find(function (a) { return a.wo === w.id; });
+  var OPS_HEAD = '<li class="ops-head" aria-hidden="true"><span>WO#</span><span>Issue</span><span>Due</span><span>Status</span><span>Action</span></li>';
+  var DBLCHEV = '<svg class="i ops-dblchev" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3,8.5 8,4 13,8.5"/><polyline points="3,13 8,8.5 13,13"/></svg>';
+  function abbrev(name) { if (!name) return ''; var p = name.trim().split(' '); return p.length > 1 ? p[0].charAt(0) + '. ' + p.slice(1).join(' ') : name; }
+  function poRow(o) {
+    var appr = D.approvals.find(function (a) { return a.wo === o.wo; });
     var waiting = appr && !SE.state.approved[appr.order] && !SE.state.returned[appr.order];
-    var priCls = w.priority === 'High' ? 'ops-pri-high' : w.priority === 'Medium' ? 'ops-pri-med' : 'ops-pri-low';
-    var statusLabel = waiting ? 'Needs approval' : w.status === 'Active' ? 'Open' : w.status;
-    var statusCls = waiting ? 'ops-s-appr' : w.status.toLowerCase() === 'active' ? 'ops-s-open' : w.status.toLowerCase() === 'pending' || w.status.toLowerCase() === 'awaiting approval' ? 'ops-s-pending' : 'ops-s-neutral';
-    var priIcon = '<svg class="ops-pri ' + priCls + '" viewBox="0 0 14 14" aria-label="' + esc(w.priority || 'Low') + ' priority" role="img"><path d="M1.5 3.5l3.5 3.5-3.5 3.5M7 3.5l3.5 3.5-3.5 3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>';
+    var wo = o.wo ? SE.workOrders().find(function (w) { return w.id === o.wo; }) : null;
+    var issue = wo ? wo.issue : o.supplier;
+    var isCharge = o.kind !== 'transfer' && o.kind !== 'pick' && o.kind !== 'local-pick';
+    var priTxt = wo && wo.priority && wo.priority !== 'Low' ? wo.priority + ' · ' : '';
+    var sub = wo ? (esc(wo.equip) + ' · ' + esc(wo.machine) + ' · ' + priTxt + (isCharge ? SE.money(o.total) : '—')) : esc(o.supplier);
+    var assignee = wo ? abbrev(wo.assignee) : (appr ? abbrev(appr.by) : '');
+    var dueDate = wo ? wo.due : (appr && appr.needBy ? appr.needBy : o.placed);
+    var actBtn = appr
+      ? '<button class="btn ' + (waiting ? 'btn-primary' : 'btn-card') + ' btn-sm" type="button"' + (waiting ? ' data-approve="' + esc(appr.order) + '"' : ' disabled') + '>Approve</button>'
+      : '';
     return '<li class="ops-row">' +
-      '<span class="ops-id">' + priIcon + '<a class="wo-link" href="#/work-order?id=' + w.id + '">WO #' + esc(w.id) + '</a></span>' +
-      '<span class="ops-issue-cell"><span class="ops-issue">' + esc(w.issue) + '</span><span class="ops-asset-sub">' + esc(w.equip) + ' &middot; ' + esc(w.machine) + '</span></span>' +
-      '<span class="ops-who">' + esc(w.assignee || '—') + '</span>' +
-      '<span class="ops-due">' + esc(w.due || '—') + '</span>' +
-      '<span class="ops-status"><span class="ops-chip ' + statusCls + '">' + esc(statusLabel) + '</span></span>' +
-      '<span class="ops-act">' + (waiting ? '<button class="btn btn-primary btn-sm" type="button" data-approve="' + appr.order + '">Approve</button>' : '') + '</span>' +
+      '<span class="ops-id">' + DBLCHEV + '<a class="wo-link" href="#/order?po=' + esc(o.po) + '">' + esc(o.po) + '</a></span>' +
+      '<span class="ops-issue-cell"><span class="ops-issue">' + esc(issue) + '</span><span class="ops-asset-sub">' + sub + '</span></span>' +
+      '<span class="ops-due">' + esc(dueDate) + '</span>' +
+      '<span class="ops-status">' + (waiting ? SE.chip('Needs approval', 'warning') : SE.chip(o.status)) + '</span>' +
+      '<span class="ops-act">' + actBtn + '</span>' +
+    '</li>';
+  }
+  function woRow(w) {
+    return '<li class="ops-row">' +
+      '<span class="ops-id">' + DBLCHEV + '<a class="wo-link" href="#/work-order?id=' + esc(w.id) + '">WO #' + esc(w.id) + '</a></span>' +
+      '<span class="ops-issue-cell"><span class="ops-issue">' + esc(w.issue) + '</span><span class="ops-asset-sub">' + esc(w.equip) + ' · ' + esc(w.machine) + '</span></span>' +
+      '<span class="ops-due">' + esc(w.due) + '</span>' +
+      '<span class="ops-status">' + SE.chip(w.status) + '</span>' +
+      '<span class="ops-act"></span>' +
     '</li>';
   }
   function renderOps() {
     var host = el.querySelector('#ops-host');
     if (stopOrders) { stopOrders(); stopOrders = null; }
-    var all = active().slice(0, 5);
-    host.innerHTML = all.length
-      ? '<ul class="ops-list">' + OPS_HEAD + all.map(opsRow).join('') + '</ul>'
-      : '<p class="empty">No active work orders at this location.</p>';
+    function parseD(s) { return new Date(s); }
+    var poItems = SE.orders().map(function (o) { return { type: 'po', item: o, date: parseD(o.placed) }; });
+    var woItems = active().map(function (w) { return { type: 'wo', item: w, date: parseD(w.opened) }; });
+    var combined = poItems.concat(woItems).sort(function (a, b) {
+      var aWait = a.type === 'po' && D.approvals.some(function (ap) { return ap.wo === a.item.wo && !SE.state.approved[ap.order] && !SE.state.returned[ap.order]; });
+      var bWait = b.type === 'po' && D.approvals.some(function (ap) { return ap.wo === b.item.wo && !SE.state.approved[ap.order] && !SE.state.returned[ap.order]; });
+      if (aWait && !bWait) return -1;
+      if (!aWait && bWait) return 1;
+      return b.date - a.date;
+    }).slice(0, 5);
+    host.innerHTML = combined.length
+      ? '<ul class="ops-list ops-orders">' + OPS_HEAD + combined.map(function (x) { return x.type === 'po' ? poRow(x.item) : woRow(x.item); }).join('') + '</ul>'
+      : '<p class="empty">No recent activity.</p>';
   }
   function renderOrders() { renderOps(); }
 

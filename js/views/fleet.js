@@ -9,26 +9,22 @@
 SE.titles.fleet = 'Fleet';
 SE.views.fleet = function (el, p) {
   var D = SE.data, UI = SE.ui, esc = SE.esc, icon = SE.icon;
-  var STATUS = ['All', 'In service', 'Service due', 'Down'];
+  var STATUS = ['All', 'In service', 'Operational'];
   var S = SE.state.search || (SE.state.search = {});
-  var mem = S.fleet || (S.fleet = { q: '', status: 'All', recent: [] });
+  var mem = S.fleet || (S.fleet = { q: '', status: 'All' });
   var q = p.q != null ? p.q : (mem.q || '');
   var status = STATUS.indexOf(p.status) >= 0 ? p.status : (STATUS.indexOf(mem.status) >= 0 ? mem.status : 'All');
 
+  var openWOEquip = (function () {
+    var set = {};
+    SE.allWorkOrders().forEach(function (w) {
+      if (w.status !== 'Closed' && w.status !== 'Cancelled') set[w.equip] = true;
+    });
+    return set;
+  }());
+  function assetStatus(equip) { return openWOEquip[equip] ? 'In service' : 'Operational'; }
+
   function tokens(s) { return String(s || '').toLowerCase().split(/\s+/).filter(Boolean); }
-  function hl(text, query) {
-    text = String(text); var t = tokens(query);
-    if (!t.length) return esc(text);
-    var low = text.toLowerCase(), on = [];
-    t.forEach(function (w) { var i = low.indexOf(w); while (i >= 0) { for (var k = i; k < i + w.length; k++) on[k] = 1; i = low.indexOf(w, i + w.length); } });
-    var out = '', open = false;
-    for (var i = 0; i < text.length; i++) {
-      if (on[i] && !open) { out += '<mark class="mark-hl">'; open = true; }
-      if (!on[i] && open) { out += '</mark>'; open = false; }
-      out += esc(text[i]);
-    }
-    return out + (open ? '</mark>' : '');
-  }
   function hay(a) { return [a.equip, a.serial, a.model, a.machine, a.make, a.location].join(' ').toLowerCase(); }
   function rank(a, query) {
     var s = query.trim().toLowerCase();
@@ -42,7 +38,7 @@ SE.views.fleet = function (el, p) {
     return list.filter(function (a) { var h = hay(a); return t.every(function (w) { return h.indexOf(w) >= 0; }); })
       .sort(function (a, b) { return rank(a, query) - rank(b, query); });
   }
-  function matches(st) { return search(SE.assetsHere(), q).filter(function (a) { return st === 'All' || a.status === st; }); }
+  function matches(st) { return search(SE.assetsHere(), q).filter(function (a) { return st === 'All' || assetStatus(a.equip) === st; }); }
   function seg() { return UI.seg('Filter by status', STATUS.map(function (s) { return [s, s, matches(s).length]; }), status); }
   function sub() {
     var l = SE.location();
@@ -51,7 +47,7 @@ SE.views.fleet = function (el, p) {
   function table() {
     var rows = matches(status);
     if (!rows.length) {
-      var elsewhere = SE.state.location !== 'all' ? search(SE.assets(), q).filter(function (a) { return status === 'All' || a.status === status; }).length : 0;
+      var elsewhere = SE.state.location !== 'all' ? search(SE.assets(), q).filter(function (a) { return status === 'All' || assetStatus(a.equip) === status; }).length : 0;
       return UI.empty({ icon: 'search', tone: 'neutral', title: q.trim() ? 'No units match "' + q.trim() + '"' : 'No ' + status.toLowerCase() + ' units',
         text: (q.trim() ? 'Check the equipment number or try part of the serial, for example JL1930-044.' : 'Nothing has this status.') + (SE.state.location !== 'all' ? ' Showing ' + SE.location().name + ' only.' : ''),
         action: elsewhere ? '<button type="button" class="btn btn-secondary" data-all-loc>Show all locations (' + elsewhere + ' more)</button>'
@@ -60,8 +56,9 @@ SE.views.fleet = function (el, p) {
     }
     return '<p class="sx-count">' + (q.trim() || status !== 'All' ? rows.length + ' of ' + SE.assetsHere().length + ' units' : rows.length + ' units') + '</p>' +
       UI.table([['Equipment'], ['Make and model'], ['Serial', 'nowrap'], ['Year', 'num'], ['Location'], ['Status'], ['Hours', 'num']], rows.map(function (a) {
-        return ['<a class="fl-eq" href="#/asset?id=' + encodeURIComponent(a.equip) + '">' + hl(a.equip, q) + '</a>', hl(a.make, q) + ' ' + hl(a.machine.replace(a.make + ' ', ''), q),
-          '<span class="fl-serial">' + hl(a.serial, q) + '</span>', String(a.year), hl(a.location, q), SE.chip(a.status), a.hours.toLocaleString('en-US') + ' h'];
+        var st = assetStatus(a.equip);
+        return ['<a class="fl-eq" href="#/asset?id=' + encodeURIComponent(a.equip) + '">' + esc(a.equip) + '</a>', esc(a.make) + ' ' + esc(a.machine.replace(a.make + ' ', '')),
+          '<span class="fl-serial">' + esc(a.serial) + '</span>', String(a.year), esc(a.location), SE.chip(st, st === 'In service' ? 'warning' : 'success'), a.hours.toLocaleString('en-US') + ' h'];
       }), { cls: 'fl-tbl', rowAttrs: function (i) { return 'data-row="' + esc(rows[i].equip) + '"'; } });
   }
 

@@ -47,18 +47,7 @@
   };
   X.searchMem = function (type) {
     var S = X.state.search || (X.state.search = {});
-    return S[type] || (S[type] = { q: '', recent: [] });
-  };
-  X.recentFor = function (type) {
-    var seen = {}, seed = (D.recentSearches && D.recentSearches[type]) || [];
-    return (X.searchMem(type).recent || []).concat(seed).filter(function (r) { var k = r.toLowerCase(); if (seen[k]) return false; seen[k] = 1; return true; }).slice(0, 5);
-  };
-  X.addRecent = function (type, q) {
-    q = String(q || '').trim();
-    if (q.length < 2) return;
-    var m = X.searchMem(type);
-    m.recent = [q].concat((m.recent || []).filter(function (r) { return r.toLowerCase() !== q.toLowerCase(); })).slice(0, 6);
-    X.save();
+    return S[type] || (S[type] = { q: '' });
   };
   X.countAttempt = function (type) { var m = X.searchMem(type); m.attempts = (m.attempts || 0) + 1; X.save(); };
 
@@ -537,9 +526,7 @@
           (it[5] ? '<span class="ta-end">' + it[5] + '</span>' : '') + '</div>';
       }
       if (q.length < 2) {
-        var rec = X.recentFor(type);
-        html = '<p class="ta-label">Recent ' + lbl + ' searches</p>' + rec.map(function (r) { var nav = typeNav(type, r); return opt([nav[0], nav[1], 'time-past', esc(r), '', '']); }).join('') +
-          '<p class="ta-tip">Searching ' + esc(X.scopeWords(type)) + '. Type at least 2 characters to search.<span class="ta-tip-k"> <kbd class="kbd">⌘K</kbd> jumps to any page or record.</span></p>';
+        html = '<p class="ta-tip">Searching ' + esc(X.scopeWords(type)) + '. Type at least 2 characters to search.<span class="ta-tip-k"> <kbd class="kbd">⌘K</kbd> jumps to any page or record.</span></p>';
       } else {
         var pq = type === 'parts' ? X.parseQuery(q) : null, pending = pq && Object.keys(pq.ents).length;
         var useQ = pending ? pq.text : q, list = records(type, useQ, 5, type === 'parts' ? (pending ? X.ctxFromEnts(pq.ents) : X.ctx()) : null);
@@ -573,7 +560,7 @@
       var it = items[i];
       close();
       input.blur();
-      if (it[0] !== 'search') X.addRecent(type, input.value);
+      if (it[0] !== 'search') X.countAttempt(type);
       X.go(it[0], { params: it[1] });
     }
     function submit() {
@@ -583,7 +570,7 @@
       close();
       var nav = typeNav(type, q);
       if (!q) { X.go(nav[0], { params: nav[1] }); return; }
-      X.addRecent(type, q); X.countAttempt(type);
+      X.countAttempt(type);
       X.go(nav[0], { params: nav[1] });
     }
     function settle() {
@@ -650,7 +637,6 @@
       }
       if (q.length < 2) {
         html += group('Pages', pages(''));
-        html += group('Recent ' + X.searchLabel(type).toLowerCase() + ' searches', X.recentFor(type).slice(0, 3).map(function (r) { return ['search', X.scopeParams(type, r), 'time-past', esc(r), '', 'Search']; }));
       } else {
         html += group('Pages', pages(q));
         var recs = records('parts', q, 4).concat(records('fleet', q, 3), records('wo', q, 3), records('orders', q, 3), records('manuals', q, 3), records('kb', q, 4));
@@ -677,7 +663,7 @@
       if (active >= 0) { go(items[active]); return; }
       var q = input.value.trim(), type = activeType();
       if (!q) return;
-      X.addRecent(type, q); X.countAttempt(type);
+      X.countAttempt(type);
       close(false);
       X.go('search', { params: X.scopeParams(type, q) });
     }
@@ -831,12 +817,10 @@
           (tries.length ? '<div class="sr-try"><span>Try instead</span>' + tries.map(function (t) { return '<a class="sr-chip" href="' + searchHref(t, type) + '">' + esc(t) + '</a>'; }).join('') + '</div>' : '') + browse });
     }
     function idle() {
-      var rec = X.recentFor(type);
       var go = { parts: ['catalog', 'grid-alt', 'Parts catalog', 'JLG and Skyjack, by machine and system'], fleet: ['fleet', 'truck-side', 'Fleet', 'Every unit, by location and status'],
         manuals: ['manuals', 'book-alt', 'Manuals and docs', 'The library, by machine and document type'], orders: ['orders', 'time-past', 'Order history', 'Every order, with status filters'],
         kb: ['kb', 'notebook', 'Knowledge Base', 'How-to articles, bulletins and recalls'] }[type];
-      return (rec.length ? UI.sec('Recent ' + X.searchLabel(type).toLowerCase() + ' searches', '', '<div class="sr-recent">' + rec.map(function (r) { return '<a class="sr-chip" href="' + searchHref(r, type) + '">' + icon('time-past') + esc(r) + '</a>'; }).join('') + '</div>') : '') +
-        (type === 'parts' ? UI.sec('Describe the part', '', '<p class="sr-hint">Write it the way you would say it. Equipment numbers, serials, models, work orders and part types become filters.</p><div class="sr-recent">' + (D.nlqExamples || []).map(function (r) { return '<a class="sr-chip" href="' + searchHref(r, 'parts') + '">' + icon('comment') + esc(r) + '</a>'; }).join('') + '</div>' +
+      return (type === 'parts' ? UI.sec('Describe the part', '', '<p class="sr-hint">Write it the way you would say it. Equipment numbers, serials, models, work orders and part types become filters.</p><div class="sr-recent">' + (D.nlqExamples || []).map(function (r) { return '<a class="sr-chip" href="' + searchHref(r, 'parts') + '">' + icon('comment') + esc(r) + '</a>'; }).join('') + '</div>' +
           (X.ctxChips().length ? '<p class="sr-ctxall"><a href="#/search?ctx=1">See every part in this context' + icon('arrow-small-right') + '</a></p>' : '')) : '') +
         UI.sec('Or browse', '', '<a class="sr-browse card" href="#/' + go[0] + '">' + icon(go[1]) + '<span><b>' + go[2] + '</b><small>' + go[3] + '</small></span>' + icon('angle-small-right') + '</a>');
     }

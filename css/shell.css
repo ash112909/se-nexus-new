@@ -102,8 +102,8 @@
   /* scope-pill search bar */
   .sf-wrap { position: relative; display: flex; align-items: stretch; min-width: 0; height: 40px; border: 1px solid var(--line-field); border-radius: 10px; background: var(--surface); }
   .sf-wrap:focus-within { border-color: var(--focus); box-shadow: inset 0 0 0 1px var(--focus); }
-  .sf-wrap .ss-cat-btn { display: flex; align-items: center; gap: 6px; padding: 0 14px 0 14px; background: var(--ink) !important; color: #fff !important; font-size: 15px; font-weight: 700; white-space: nowrap; flex: none; border-radius: 9px 0 0 9px; margin: -1px 0 -1px -1px; height: calc(100% + 2px); }
-  .sf-wrap .ss-cat-btn:hover, .sf-wrap .ss-cat-btn[aria-expanded="true"] { background: color-mix(in srgb, var(--ink) 88%, transparent) !important; }
+  .sf-wrap .ss-cat-btn { display: flex; align-items: center; gap: 6px; padding: 0 14px 0 14px; background: var(--rail) !important; color: #fff !important; font-size: 15px; font-weight: 700; white-space: nowrap; flex: none; border-radius: 9px 0 0 9px; margin: -1px 0 -1px -1px; height: calc(100% + 2px); }
+  .sf-wrap .ss-cat-btn:hover, .sf-wrap .ss-cat-btn[aria-expanded="true"] { background: color-mix(in srgb, var(--rail) 85%, #fff) !important; }
   .sf-wrap .ss-cat-btn .i { width: 14px; height: 14px; opacity: .75; }
   .sf-wrap .search { flex: 1; height: 100%; border: none !important; box-shadow: none !important; border-radius: 0; background: none; padding: 0 4px 0 0; align-items: center; }
   .sf-wrap .search input { padding: 0 4px 0 10px; font-size: 14px; }
@@ -338,15 +338,17 @@
   @container (max-width: 559px) { .qtiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   .lay-4 .qtiles { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1fr; flex: 1 1 auto; margin-bottom: var(--qa-under, 0px); }
   .qtiles > li { display: flex; min-width: 0; }
-  .qt { flex: 1; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-height: 104px; padding: 16px; border: var(--edge-w) solid var(--edge); border-radius: 14px; background: var(--surface); color: var(--ink); text-decoration: none; transition: border-color .15s, box-shadow .15s; }
+  .qt { flex: 1; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-height: 128px; padding: 20px; border: var(--edge-w) solid var(--edge); border-radius: 20px; background: var(--surface); color: var(--ink); text-decoration: none; transition: border-color .15s, box-shadow .15s; }
   /* hover (owner): the brand yellow, as the tile that needs you */
   .qt:hover { border-color: var(--brand); background: var(--brand); color: var(--brand-on); }
-  .qt:hover span { color: var(--brand-on); }
-  .qt .i { width: 24px; height: 24px; margin-bottom: auto; }
-  .qt b { margin-top: 12px; font-size: 22px; font-weight: 700; line-height: 26px; font-variant-numeric: tabular-nums; }
-  .qt span { font-size: 13px; font-weight: 600; line-height: 18px; color: var(--muted); }
+  .qt:hover .qt-chev, .qt:hover span { color: var(--brand-on); opacity: 1; }
+  .qt-top { display: flex; align-items: flex-start; justify-content: space-between; width: 100%; margin-bottom: auto; }
+  .qt-top .i { width: 28px; height: 28px; }
+  .qt-chev { width: 18px; height: 18px; color: var(--muted); opacity: .7; flex-shrink: 0; }
+  .qt b { font-size: 28px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+  .qt span { font-size: 13px; font-weight: 500; line-height: 18px; color: var(--muted); }
   .qt.on { border-color: var(--brand); background: var(--brand); color: var(--brand-on); }
-  .qt.on span { color: var(--brand-on); }
+  .qt.on .qt-chev, .qt.on span { color: var(--brand-on); opacity: 1; }
   .qt.on:hover { border-color: var(--brand-pressed); background: var(--brand-pressed); }
 
   /* ops table card */
