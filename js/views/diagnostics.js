@@ -698,16 +698,23 @@ SE.views.diagnostics = function(el, p) {
     body: ''
   });
 
-  // Remove .main's padding so the diagnostics layout can be edge-to-edge
+  // Make the diagnostics page fill the full viewport height edge-to-edge.
+  // The shell is a CSS grid (.shell); .main is a grid item. For .main to
+  // fill the full height the grid row must be 1fr, and .main itself must be
+  // a flex container so its children can grow into it.
   var _mainEl = s.content.closest('.main');
+  var _shellEl = _mainEl ? _mainEl.closest('.shell') : null;
   var _mainOrigStyle = _mainEl ? _mainEl.style.cssText : '';
-  if (_mainEl) _mainEl.style.cssText = 'padding:0;';
+  var _shellOrigRows = _shellEl ? _shellEl.style.gridTemplateRows : '';
 
-  s.content.style.cssText = 'flex:1;display:flex;flex-direction:column;min-height:0;overflow:hidden;padding:0;max-width:none;gap:0;';
+  if (_shellEl) _shellEl.style.gridTemplateRows = '1fr';
+  if (_mainEl) _mainEl.style.cssText = 'padding:0;display:flex;flex-direction:column;min-height:0;overflow:hidden;';
 
-  // Preserve the page-head and restore its padding (since .main padding is now 0)
+  s.content.style.cssText = 'flex:1;display:flex;flex-direction:column;min-height:0;overflow:hidden;padding:0;max-width:none;gap:0;margin:0;';
+
+  // Keep the page-head (title + breadcrumbs) but give it its own padding.
   var _pageHead = s.content.querySelector('.page-head');
-  if (_pageHead) { _pageHead.style.flexShrink = '0'; _pageHead.style.padding = '32px 40px 24px'; }
+  if (_pageHead) { _pageHead.style.cssText = 'flex-shrink:0;padding:20px 32px 16px;border-bottom:0.5px solid var(--line);'; }
 
   // Inject styles into <head> so they don't wipe the page-head
   var _diagStyle = document.createElement('style');
@@ -879,6 +886,7 @@ SE.views.diagnostics = function(el, p) {
     if (pdfOv) pdfOv.remove();
     var styleEl = document.getElementById('diag-view-styles');
     if (styleEl) styleEl.remove();
+    if (_shellEl) _shellEl.style.gridTemplateRows = _shellOrigRows;
     if (_mainEl) _mainEl.style.cssText = _mainOrigStyle;
   }
 
