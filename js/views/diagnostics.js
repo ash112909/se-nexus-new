@@ -287,13 +287,12 @@ SE.views.diagnostics = function(el, p) {
       '</div>' +
       '<div class="cart-rows">' + rows + '</div>' +
       '<div class="cart-footer">' +
-        '<div class="cart-total">Total estimate: <strong>$' + total.toFixed(2) + '</strong></div>' +
         '<div class="cart-actions">' +
-          '<button class="cart-action-btn cart-action-secondary" onclick="diagAddToExistingWO()">' +
-            SE.icon('clipboard-list') + ' Add to existing WO' +
+          '<button class="btn btn-secondary" onclick="diagSaveToList()">' +
+            SE.icon('star') + 'Save to list' +
           '</button>' +
-          '<button class="cart-action-btn cart-action-primary" onclick="diagCreateWO()">' +
-            SE.icon('plus-small') + ' New work order' +
+          '<button class="btn btn-brand" onclick="diagAddToWO()">' +
+            SE.icon('clipboard-list') + 'Add to work order · $' + total.toFixed(2) +
           '</button>' +
         '</div>' +
       '</div>';
@@ -482,6 +481,111 @@ SE.views.diagnostics = function(el, p) {
                 '</div>',
           foot: '<button data-dlg-close>Close</button>'
         });
+      }
+    });
+  };
+
+  // Combined WO picker — matches the part card's "Add to work order" flow
+  window.diagAddToWO = function() {
+    var openWos = SE.allWorkOrders ? SE.allWorkOrders().filter(function(w) { return w.status !== 'Done' && !SE.state.cancelled[w.id]; }) : [];
+    var rows = openWos.map(function(w) {
+      return '<label class="wo-pick-row"><input type="radio" name="diag-wo-pick" value="' + SE.esc(w.id) + '">' +
+        '<span class="wo-pick-label"><b>#' + SE.esc(w.id) + '</b><span>' + SE.esc(w.issue || w.equip) + ' · ' + SE.esc(w.equip) + '</span></span>' +
+      '</label>';
+    }).join('');
+    var body = (rows ? '<div class="wo-pick-list">' + rows + '</div>' : '') +
+      '<button class="btn btn-secondary" type="button" id="diag-wo-pick-new" style="margin-top:8px;width:100%;">' + SE.icon('plus') + 'Create new work order</button>';
+    var dlg = SE.ui.dialog({
+      title: 'Add to work order',
+      body: body,
+      foot: '<button class="btn btn-secondary" type="button" data-dlg-close>Cancel</button>' +
+            (rows ? '<button class="btn btn-brand" type="button" id="diag-wo-pick-confirm">Add to order</button>' : ''),
+    });
+    dlg.el.querySelector('#diag-wo-pick-new').addEventListener('click', function() {
+      dlg.close();
+      if (!SE.work || typeof SE.work.newDialog !== 'function') return;
+      SE.work.newDialog({ onCreate: function(newWO) {
+        _diagCart = []; _cartOpen = false;
+        renderCart(); renderCartBadge(); renderMessages();
+        SE.toast('Work order #' + (newWO ? newWO.id : '') + ' created', 'check');
+      }});
+    });
+    var confirmBtn = dlg.el.querySelector('#diag-wo-pick-confirm');
+    if (confirmBtn) confirmBtn.addEventListener('click', function() {
+      var sel = dlg.el.querySelector('input[name="diag-wo-pick"]:checked');
+      if (!sel) { SE.toast('Select a work order first', 'exclamation'); return; }
+      dlg.close();
+      _diagCart = []; _cartOpen = false;
+      renderCart(); renderCartBadge(); renderMessages();
+      SE.toast('Parts added to work order #' + sel.value, 'check');
+    });
+  };
+
+  // Save all cart parts to a shopping list
+  window.diagSaveToList = function() {
+    if (!_diagCart.length) return;
+    var D = SE.data, esc = SE.esc, icon = SE.icon, UI = SE.ui;
+    var myId = D.user.username;
+
+    function doAddAll(listId) {
+      var list = SE.list(listId);
+      if (!list) return;
+      var added = 0;
+      _diagCart.forEach(function(item) {
+        var pn = item.partNo;
+        var exists = list.items.some(function(i) { return i.pn === pn; });
+        if (!exists) { list.items.push({ pn: pn, qty: item.qty }); added++; }
+      });
+      if (SE.saveLists) SE.saveLists();
+      SE.toast(added + ' part' + (added !== 1 ? 's' : '') + ' saved to "' + list.name + '"', 'star');
+    }
+
+    function buildRows() {
+      var cur = SE.lists ? SE.lists().filter(function(l) { return !l.ownerId || l.ownerId === myId; }) : [];
+      return cur.map(function(l) {
+        return '<div class="slp-row" data-slpick="' + esc(l.id) + '">' +
+          '<span class="slp-name">' + esc(l.name) + '</span>' +
+          '<span class="slp-cnt">' + l.items.length + ' part' + (l.items.length !== 1 ? 's' : '') + '</span>' +
+          '<button type="button" class="btn btn-secondary slp-add" data-slpick="' + esc(l.id) + '">Add</button>' +
+        '</div>';
+      }).join('') || '<p class="slp-empty">No lists yet.</p>';
+    }
+
+    var createHtml = '<div id="slp-create" style="display:none;border-top:1px solid var(--line);padding:12px 0 4px;">' +
+      '<input id="slp-new-name" placeholder="New list name…" class="slp-new-input" />' +
+      '<div style="display:flex;gap:8px;margin-top:8px;">' +
+        '<button type="button" class="btn btn-primary" id="slp-new-save">Create &amp; add</button>' +
+        '<button type="button" class="btn btn-secondary" id="slp-new-cancel">Cancel</button>' +
+      '</div></div>';
+
+    var dlg = UI.dialog({
+      title: 'Save to list',
+      body: '<div style="margin-bottom:12px;font-size:13px;color:var(--muted);">Saving ' + _diagCart.length + ' part' + (_diagCart.length !== 1 ? 's' : '') + ' from cart</div>' +
+        '<div id="slp-rows">' + buildRows() + '</div>' +
+        '<button type="button" class="btn btn-secondary slp-new-toggle" style="margin-top:8px;width:100%;">' + icon('plus-small') + 'Create new list</button>' +
+        createHtml,
+      foot: '<button type="button" class="btn btn-secondary" data-dlg-close>Close</button>',
+    });
+
+    dlg.el.addEventListener('click', function(e) {
+      var pick = e.target.closest('[data-slpick]');
+      if (pick) { dlg.close(); doAddAll(pick.dataset.slpick); return; }
+      if (e.target.closest('.slp-new-toggle')) {
+        var c = dlg.el.querySelector('#slp-create'); c.style.display = 'block';
+        var inp = dlg.el.querySelector('#slp-new-name'); if (inp) inp.focus();
+        return;
+      }
+      if (e.target.closest('#slp-new-save')) {
+        var name = (dlg.el.querySelector('#slp-new-name') || {}).value || '';
+        if (!name.trim()) return;
+        var newList = { id: 'sl-' + Date.now().toString(36), name: name.trim(), description: '', tag: D.listTags[0], machine: null, items: [], ownerId: myId, pinned: false, public: false, updatedBy: D.user.name, updatedAt: SE.lx ? SE.lx.today() : '' };
+        if (SE.lists) SE.lists().unshift(newList);
+        if (SE.saveLists) SE.saveLists();
+        dlg.close(); doAddAll(newList.id);
+        return;
+      }
+      if (e.target.closest('#slp-new-cancel')) {
+        var cr = dlg.el.querySelector('#slp-create'); if (cr) cr.style.display = 'none'; return;
       }
     });
   };
@@ -688,13 +792,8 @@ SE.views.diagnostics = function(el, p) {
 '.cart-row-del{width:22px;height:22px;background:none;border:none;cursor:pointer;color:var(--muted);display:flex;align-items:center;justify-content:center;border-radius:4px;}\n' +
 '.cart-row-del:hover{background:var(--tint-danger);color:var(--danger);}\n' +
 '.cart-footer{border-top:0.5px solid var(--line);padding:14px 16px;background:var(--surface);flex-shrink:0;}\n' +
-'.cart-total{font-size:14px;color:var(--ink);margin-bottom:10px;}\n' +
 '.cart-actions{display:flex;flex-direction:column;gap:6px;}\n' +
-'.cart-action-btn{width:100%;padding:0 16px;height:40px;border-radius:10px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;border:1px solid;display:flex;align-items:center;justify-content:center;gap:6px;}\n' +
-'.cart-action-secondary{background:var(--container-low);color:var(--ink);border-color:var(--line);}\n' +
-'.cart-action-secondary:hover{background:var(--container);}\n' +
-'.cart-action-primary{background:var(--inverse);color:var(--ink-inverse);border-color:var(--inverse);}\n' +
-'.cart-action-primary:hover{opacity:.85;}\n' +
+'.cart-actions .btn{width:100%;justify-content:center;}\n' +
 '.input-area{background:var(--surface);border-top:0.5px solid var(--line);padding:14px 24px;flex-shrink:0;}\n' +
 '.input-row{display:flex;align-items:flex-end;gap:10px;}\n' +
 '.input-wrap{flex:1;position:relative;}\n' +
