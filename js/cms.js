@@ -43,15 +43,14 @@
   ];
 
   var CMS_POST_TO = [
-    { value: 'kb',     label: 'Knowledge base article' },
-    { value: 'banner', label: 'Site-wide banner' },
-    { value: 'news',   label: 'News & updates feed' },
+    { value: 'kb',   label: 'Knowledge base article' },
+    { value: 'news', label: 'News & updates feed' },
   ];
 
   var SEED = [
     {
       id: 'cms-seed-1', type: 'safety', subtype: 'Procedure', priority: 'critical',
-      status: 'published', postTo: ['kb', 'banner', 'news'],
+      status: 'published', postTo: ['kb', 'news'],
       title: 'Fall protection policy update – harness inspection now required at every rental',
       summary: 'Starting December 1, all aerial work platform rentals require a documented harness inspection before the unit leaves the yard.',
       body: '**What\'s changing**\nAll aerial work platform rentals now require a documented harness inspection before the unit leaves the yard. This applies to boom lifts, scissor lifts, and telehandlers operated at height.\n\n**What to inspect**\n- Check the dorsal D-ring for deformation or corrosion\n- Inspect all webbing for cuts, fraying, or chemical discoloration\n- Confirm all buckles and snaps engage and release cleanly\n- Verify the lanyard shock pack has not been deployed\n\n**Documentation**\nComplete the Harness Inspection Form (attached) and file a copy with the rental paperwork. Units may not leave without a completed and signed form.\n\n1. Print or pull up the digital form before the customer arrives\n2. Walk through each checkpoint with the customer present\n3. Both parties sign — customer keeps a copy, branch keeps a copy\n\nQuestions? Contact your branch safety coordinator.',
@@ -59,7 +58,7 @@
       tags: ['fall protection', 'harness', 'safety', 'rental policy'],
       attachments: ['Harness_Inspection_Form_v3.pdf'],
       locations: ['all'],
-      banner: true, bannerDismissible: false, bannerText: 'New policy: harness inspection required at every aerial rental — see Knowledge Base for details.',
+      banner: false, bannerDismissible: true, bannerText: '',
       notifyAll: true,
     },
     {

@@ -121,7 +121,6 @@ function _kbManageEdit(el, p) {
     postedDate: new Date().toISOString().slice(0, 10),
     expiryDate: '', language: 'en',
     tags: [], attachments: [], locations: ['all'],
-    banner: false, bannerDismissible: true, bannerText: '',
     notifyAll: false,
   };
 
@@ -157,7 +156,6 @@ function _kbManageEdit(el, p) {
       esc(label) + '</label>';
   }
 
-  var hasBanner = postTo.indexOf('banner') >= 0;
   var allLocs = a.locations || ['all'];
   var locAll = allLocs.indexOf('all') >= 0;
 
@@ -251,13 +249,6 @@ function _kbManageEdit(el, p) {
               return chkOption('kbcms-postto', opt.value, opt.label, postTo.indexOf(opt.value) >= 0);
             }).join('') +
           '</div>' +
-          '<div id="kbcms-banner-opts" style="display:' + (hasBanner ? 'flex' : 'none') + ';flex-direction:column;gap:10px;margin-top:4px;">' +
-            fr('Banner text', inp('kbcms-f-banner-text', 'text', 'Short message shown in the banner', a.bannerText || a.summary || '')) +
-            chkRow('kbcms-f-dismissible', 'Users can dismiss banner', a.bannerDismissible !== false) +
-            '<div style="padding:10px 14px;display:flex;align-items:center;gap:8px;font-size:13px;font-weight:500;border-radius:10px;background:#FFFBEB;border:1.5px solid #B45309;color:#B45309;" id="kbcms-banner-live">' +
-              icon('megaphone') + '<span id="kbcms-banner-live-text">' + esc(a.bannerText || a.summary || 'Banner preview') + '</span>' +
-            '</div>' +
-          '</div>' +
           chkRow('kbcms-f-featured', 'Feature this article', a.featured || false) +
           chkRow('kbcms-f-notify', 'Send notification to all users', a.notifyAll)
         ) +
@@ -349,15 +340,6 @@ function _kbManageEdit(el, p) {
     ta.focus();
   });
 
-  /* live banner preview */
-  var bannerInput = el.querySelector('#kbcms-f-banner-text');
-  if (bannerInput) {
-    bannerInput.addEventListener('input', function () {
-      var t = el.querySelector('#kbcms-banner-live-text');
-      if (t) t.textContent = bannerInput.value || 'Banner preview';
-    });
-  }
-
   /* location search */
   var locSearch = el.querySelector('#kbcms-loc-search');
   var locList   = el.querySelector('#kbcms-loc-list');
@@ -392,13 +374,6 @@ function _kbManageEdit(el, p) {
 
   /* post-to checkboxes → show/hide banner opts */
   el.addEventListener('change', function (e) {
-    var cb = e.target.closest('.kbcms-postto');
-    if (cb) {
-      var checked = Array.from(el.querySelectorAll('.kbcms-postto:checked')).map(function (x) { return x.value; });
-      var bo = el.querySelector('#kbcms-banner-opts');
-      if (bo) bo.style.display = checked.indexOf('banner') >= 0 ? 'flex' : 'none';
-      return;
-    }
     /* location checkboxes: "all" is mutually exclusive with individual branches */
     var lc = e.target.closest('.kbcms-loc');
     if (lc) {
@@ -457,8 +432,6 @@ function _kbCmsCollectForm(el, defaultId, existing) {
   if (!body) { SE.toast('Body content is required', 'exclamation'); return null; }
   var postTo = Array.from(el.querySelectorAll('.kbcms-postto:checked')).map(function (x) { return x.value; });
   if (!postTo.length) postTo = ['kb'];
-  var hasBanner = postTo.indexOf('banner') >= 0;
-  var dismissEl  = document.getElementById('kbcms-f-dismissible');
   var notifyEl   = document.getElementById('kbcms-f-notify');
   var featuredEl = document.getElementById('kbcms-f-featured');
   var locChecked = Array.from(el.querySelectorAll('.kbcms-loc:checked')).map(function (x) { return x.value; });
@@ -473,9 +446,6 @@ function _kbCmsCollectForm(el, defaultId, existing) {
     tags: g('kbcms-f-tags').split(',').map(function (t) { return t.trim(); }).filter(Boolean),
     attachments: Array.from(el.querySelectorAll('#kbcms-attach-list .kbcms-attach-name')).map(function (n) { return n.textContent.trim(); }),
     locations: locations,
-    banner: hasBanner,
-    bannerDismissible: dismissEl ? dismissEl.checked : true,
-    bannerText: hasBanner ? g('kbcms-f-banner-text') : '',
     notifyAll: notifyEl ? notifyEl.checked : false,
     featured: featuredEl ? featuredEl.checked : false,
   };

@@ -88,19 +88,38 @@
   SE.orders = function () { return SE.state.placed.concat(D.orders); };
   SE.order = function (po) { return SE.orders().find(function (o) { return o.po === po; }); };
   SE.unread = function () { return D.notifications.filter(function (n) { return n.unread && !SE.state.read[n.id]; }).length; };
+  SE.banners = (function () {
+    var KEY = 'se-1016-site-banners';
+    var SEED = [{
+      id: 'banner-seed-1',
+      text: 'New policy: harness inspection required at every aerial rental — see Knowledge Base for details.',
+      dismissible: false, status: 'active',
+      createdDate: '2026-12-01', createdBy: 'Sarah M.',
+    }];
+    var _list;
+    try { var saved = localStorage.getItem(KEY); _list = saved ? JSON.parse(saved) : SEED.slice(); } catch (e) { _list = SEED.slice(); }
+    function persist() { try { localStorage.setItem(KEY, JSON.stringify(_list)); } catch (e) {} }
+    return {
+      getAll: function () { return _list.slice(); },
+      getActive: function () { return _list.filter(function (b) { return b.status === 'active'; }); },
+      save: function (b) {
+        var idx = _list.findIndex(function (x) { return x.id === b.id; });
+        if (idx >= 0) _list[idx] = b; else _list.unshift(b);
+        persist();
+      },
+      del: function (id) { _list = _list.filter(function (b) { return b.id !== id; }); persist(); },
+    };
+  }());
   SE.cmsBannerHtml = function () {
-    if (!SE.cms) return '';
+    if (!SE.banners) return '';
     var dismissed = SE.state.dismissedBanners || {};
-    var banners = SE.cms.getArticles('published').filter(function (a) {
-      return a.banner && a.postTo && a.postTo.indexOf('banner') >= 0 && !dismissed[a.id];
-    });
+    var banners = SE.banners.getActive().filter(function (b) { return !dismissed[b.id]; });
     if (!banners.length) return '';
-    return banners.map(function (a) {
-      var text = a.bannerText || a.summary || a.title;
-      var xBtn = a.bannerDismissible !== false
-        ? '<button type="button" class="ann-x" data-cms-banner-x="' + SE.esc(a.id) + '" aria-label="Dismiss">' + SE.icon('cross-small') + '</button>'
+    return banners.map(function (b) {
+      var xBtn = b.dismissible !== false
+        ? '<button type="button" class="ann-x" data-cms-banner-x="' + SE.esc(b.id) + '" aria-label="Dismiss">' + SE.icon('cross-small') + '</button>'
         : '';
-      return '<div class="banner t-warning">' + SE.icon('megaphone') + '<p style="flex:1;">' + SE.esc(text) + '</p>' + xBtn + '</div>';
+      return '<div class="banner t-warning">' + SE.icon('megaphone') + '<p style="flex:1;">' + SE.esc(b.text) + '</p>' + xBtn + '</div>';
     }).join('');
   };
   SE.cartCount = function () { return SE.state.cart.reduce(function (n, l) { return n + l.qty; }, 0); };
