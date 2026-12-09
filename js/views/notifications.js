@@ -26,44 +26,145 @@ SE.views.notifications = function (el, p) {
     return '<ul class="notes">' + items.map(row).join('') + '</ul>';
   }
 
-  function bannerRow(b) {
-    return '<div style="display:flex;align-items:flex-start;gap:12px;padding:14px 0;border-bottom:1px solid var(--line);">' +
-      '<div style="flex:1;min-width:0;">' +
-        '<div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">' +
-          SE.chip(b.dismissible !== false ? 'Dismissible' : 'Persistent', b.dismissible !== false ? 'neutral' : 'warning') +
-          (b.createdDate ? '<span style="font-size:12px;color:var(--muted);">' + esc(b.createdDate) + '</span>' : '') +
-          (b.createdBy ? '<span style="font-size:12px;color:var(--muted);">' + esc('· ' + b.createdBy) + '</span>' : '') +
-        '</div>' +
-        '<div style="font-size:14px;font-weight:500;color:var(--ink);line-height:1.4;">' + esc(b.text) + '</div>' +
-      '</div>' +
-      '<button type="button" class="btn btn-danger" style="height:32px;padding:0 12px;font-size:12px;border-radius:8px;flex-shrink:0;" data-banner-del="' + esc(b.id) + '">Remove</button>' +
-    '</div>';
-  }
-  function bannerList() {
-    var active = SE.banners.getAll();
-    if (!active.length) {
-      return '<div style="font-size:13px;color:var(--muted);padding:20px 0 4px;">No active site-wide banners.</div>';
-    }
-    return active.map(bannerRow).join('');
-  }
-
   var s = SE.shell(el, {
     nav: 'notifications', title: 'Notifications', sub: esc(sub()), crumbs: [['Home', 'home']],
+    actions: '<button class="btn btn-secondary" data-manage-banners>' + icon('megaphone') + 'Manage banners</button>',
     body: '<section class="sec nf" aria-label="Notifications">' +
       '<div class="nf-bar"><div id="nf-seg">' + seg() + '</div><button type="button" class="sec-action nf-mark" data-markall>' + icon('check') + 'Mark all read</button></div>' +
-      '<div id="nf-list">' + list() + '</div></section>' +
-      '<section class="sec" aria-label="Site-wide banners" style="margin-top:0;">' +
-        '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">' +
-          '<h2 style="font-size:14px;font-weight:700;color:var(--ink);margin:0;display:flex;align-items:center;gap:6px;">' + icon('megaphone') + 'Site-wide banners</h2>' +
-          '<button type="button" class="btn btn-primary" data-banner-new style="height:34px;padding:0 14px;">' + icon('plus-small') + 'New banner</button>' +
-        '</div>' +
-        '<div id="nf-banners">' + bannerList() + '</div>' +
-      '</section>',
+      '<div id="nf-list">' + list() + '</div></section>',
   });
 
-  function renderBanners() {
-    var wrap = el.querySelector('#nf-banners');
-    if (wrap) wrap.innerHTML = bannerList();
+  function bannerStatus(b) {
+    var today = new Date().toISOString().slice(0, 10);
+    if (b.publishDate && b.publishDate > today) return 'scheduled';
+    if (b.expiryDate && b.expiryDate < today) return 'expired';
+    return 'active';
+  }
+
+  function openBannerManager() {
+    var today = new Date().toISOString().slice(0, 10);
+    var STATUS_TONE = { active: 'warning', scheduled: 'info', expired: 'neutral' };
+
+    function buildRow(b) {
+      var st = bannerStatus(b);
+      var dates = [];
+      if (b.publishDate) dates.push('Publish ' + b.publishDate);
+      if (b.expiryDate)  dates.push('Expires ' + b.expiryDate);
+      return '<div style="display:flex;align-items:flex-start;gap:12px;padding:14px 20px;border-bottom:1px solid var(--line);">' +
+        '<div style="flex:1;min-width:0;">' +
+          '<div style="display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:5px;">' +
+            SE.chip(st.charAt(0).toUpperCase() + st.slice(1), STATUS_TONE[st]) +
+            SE.chip(b.dismissible !== false ? 'Dismissible' : 'Persistent', b.dismissible !== false ? 'neutral' : 'warning') +
+            (dates.length ? '<span style="font-size:12px;color:var(--muted);">' + esc(dates.join(' · ')) + '</span>' : '') +
+            (b.createdBy ? '<span style="font-size:12px;color:var(--muted);">· ' + esc(b.createdBy) + '</span>' : '') +
+          '</div>' +
+          '<div style="font-size:13px;font-weight:600;color:var(--ink);line-height:1.4;">' + esc(b.text) + '</div>' +
+        '</div>' +
+        '<button type="button" class="btn btn-danger" style="height:32px;padding:0 12px;font-size:12px;border-radius:8px;flex-shrink:0;" data-mgr-del="' + esc(b.id) + '">Remove</button>' +
+      '</div>';
+    }
+
+    function listHtml() {
+      var all = SE.banners.getAll();
+      return all.length
+        ? all.map(buildRow).join('')
+        : '<div style="font-size:13px;color:var(--muted);text-align:center;padding:28px 0;">No banners yet.</div>';
+    }
+
+    var dlg = UI.dialog({
+      title: 'Site-wide banners',
+      wide: true,
+      body: '<div style="max-height:560px;overflow-y:auto;margin:-16px;">' +
+
+        '<div style="padding:20px;border-bottom:1px solid var(--line);">' +
+          '<div style="font-size:11px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:var(--muted);margin-bottom:16px;">New banner</div>' +
+          '<div style="display:grid;gap:14px;">' +
+
+            '<div class="form-row"><label for="nb-text">Message *</label>' +
+              '<div class="control"><input id="nb-text" type="text" placeholder="Short, action-oriented message shown at the top of every page"/></div></div>' +
+
+            '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">' +
+              '<div class="form-row"><label for="nb-publish">Publish date</label>' +
+                '<div class="control"><input id="nb-publish" type="date" value="' + esc(today) + '"/></div></div>' +
+              '<div class="form-row"><label for="nb-expiry">Expiry date</label>' +
+                '<div class="control"><input id="nb-expiry" type="date"/></div></div>' +
+            '</div>' +
+
+            '<label style="display:flex;align-items:center;gap:10px;font-size:14px;cursor:pointer;">' +
+              '<input type="checkbox" id="nb-dismiss" checked style="width:16px;height:16px;accent-color:var(--ink);cursor:pointer;"/>' +
+              'Users can dismiss this banner' +
+            '</label>' +
+
+            '<div style="padding:10px 14px;display:flex;align-items:center;gap:8px;font-size:13px;font-weight:500;border-radius:10px;background:#FFFBEB;border:1.5px solid #B45309;color:#B45309;">' +
+              icon('megaphone') + '<span id="nb-preview" style="flex:1;">Banner preview</span>' +
+            '</div>' +
+
+            '<button type="button" class="btn btn-primary" data-mgr-add style="width:100%;">' + icon('megaphone') + 'Post banner</button>' +
+
+          '</div>' +
+        '</div>' +
+
+        '<div>' +
+          '<div style="padding:12px 20px 6px;font-size:11px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:var(--link);" id="nb-count-label">Active banners</div>' +
+          '<div id="nb-list">' + listHtml() + '</div>' +
+        '</div>' +
+
+      '</div>',
+      foot: '<button type="button" class="btn btn-secondary" data-dlg-close>Done</button>',
+    });
+
+    var textEl    = dlg.el.querySelector('#nb-text');
+    var previewEl = dlg.el.querySelector('#nb-preview');
+    if (textEl) {
+      textEl.addEventListener('input', function () {
+        if (previewEl) previewEl.textContent = textEl.value.trim() || 'Banner preview';
+      });
+    }
+
+    function refreshList() {
+      var nb = dlg.el.querySelector('#nb-list');
+      if (nb) nb.innerHTML = listHtml();
+    }
+
+    dlg.el.addEventListener('click', function (e) {
+      var t = e.target.closest('button');
+      if (!t) return;
+      if (t.hasAttribute('data-mgr-add')) {
+        var text = textEl ? textEl.value.trim() : '';
+        if (!text) { SE.toast('Message is required', 'exclamation'); return; }
+        var dismissEl  = dlg.el.querySelector('#nb-dismiss');
+        var publishEl  = dlg.el.querySelector('#nb-publish');
+        var expiryEl   = dlg.el.querySelector('#nb-expiry');
+        var publishVal = publishEl ? publishEl.value : '';
+        var expiryVal  = expiryEl  ? expiryEl.value  : '';
+        if (expiryVal && publishVal && expiryVal < publishVal) {
+          SE.toast('Expiry date must be after the publish date', 'exclamation'); return;
+        }
+        SE.banners.save({
+          id: 'banner-' + Date.now(),
+          text: text,
+          dismissible: dismissEl ? dismissEl.checked : true,
+          status: 'active',
+          publishDate: publishVal || '',
+          expiryDate:  expiryVal  || '',
+          createdDate: today,
+          createdBy: SE.data.user ? SE.data.user.short : '',
+        });
+        SE.toast('Banner posted', 'megaphone');
+        if (textEl) textEl.value = '';
+        if (previewEl) previewEl.textContent = 'Banner preview';
+        if (expiryEl) expiryEl.value = '';
+        refreshList();
+        if (SE.refreshShell) SE.refreshShell();
+        return;
+      }
+      if (t.dataset.mgrDel) {
+        SE.banners.del(t.dataset.mgrDel);
+        refreshList();
+        if (SE.refreshShell) SE.refreshShell();
+        SE.toast('Banner removed', 'check');
+      }
+    });
   }
 
   function render() {
@@ -120,24 +221,7 @@ SE.views.notifications = function (el, p) {
   el.addEventListener('click', function (e) {
     var t = e.target.closest('button');
     if (!t || t.dataset.go) return;
-    if (t.hasAttribute('data-banner-new')) { openNewBannerDialog(); return; }
-    if (t.dataset.bannerDel) {
-      var bid = t.dataset.bannerDel;
-      var dlg2 = UI.dialog({
-        title: 'Remove banner',
-        body: '<p style="font-size:14px;color:var(--muted);">Remove this banner from all pages? This cannot be undone.</p>',
-        foot: '<button type="button" class="btn btn-secondary" data-dlg-close>Cancel</button>' +
-              '<button type="button" class="btn btn-danger" id="nb-confirm-del">Remove</button>',
-      });
-      dlg2.el.querySelector('#nb-confirm-del').addEventListener('click', function () {
-        SE.banners.del(bid);
-        dlg2.close();
-        renderBanners();
-        if (SE.refreshShell) SE.refreshShell();
-        SE.toast('Banner removed', 'check');
-      });
-      return;
-    }
+    if (t.hasAttribute('data-manage-banners')) { openBannerManager(); return; }
     if (t.dataset.seg) {
       filter = t.dataset.seg;
       history.replaceState(null, '', '#/notifications' + (filter === 'all' ? '' : '?filter=' + filter));

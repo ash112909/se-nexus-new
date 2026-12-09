@@ -101,7 +101,15 @@
     function persist() { try { localStorage.setItem(KEY, JSON.stringify(_list)); } catch (e) {} }
     return {
       getAll: function () { return _list.slice(); },
-      getActive: function () { return _list.filter(function (b) { return b.status === 'active'; }); },
+      getActive: function () {
+        var today = new Date().toISOString().slice(0, 10);
+        return _list.filter(function (b) {
+          if (b.status !== 'active') return false;
+          if (b.publishDate && b.publishDate > today) return false;
+          if (b.expiryDate && b.expiryDate < today) return false;
+          return true;
+        });
+      },
       save: function (b) {
         var idx = _list.findIndex(function (x) { return x.id === b.id; });
         if (idx >= 0) _list[idx] = b; else _list.unshift(b);
