@@ -35,7 +35,7 @@ SE.views['sign-in'] = function (el, p) {
       '<p class="auth-sub">' + (byCode ? 'Enter the company code your fleet admin gave you. We will take you to your company’s own sign-in.' : 'Use your work email. We will take you to your company’s own sign-in.') + '</p>' +
       '<form class="auth-form" novalidate data-step="email">' +
         '<div class="field' + (state === 'unknown' ? ' invalid' : '') + '" id="f-id"><label for="ident">' + (byCode ? 'Company code' : 'Work email') + '</label>' +
-          '<div class="control"><input id="ident" name="ident" ' + (byCode ? 'type="text" autocomplete="organization" placeholder="For example: MCR" value="MCR"' : 'type="email" autocomplete="username" spellcheck="false" placeholder="you@companyname.com" value="' + esc(email) + '"') + ' aria-describedby="id-error"' + (state === 'unknown' ? ' aria-invalid="true"' : '') + '>' + icon(byCode ? 'building' : 'envelope') + '</div>' +
+          '<div class="control"><input id="ident" name="ident" ' + (byCode ? 'type="text" autocomplete="organization" placeholder="For example: MCR" value="MCR"' : 'type="email" autocomplete="off" spellcheck="false" placeholder="you@companyname.com" value=""') + ' aria-describedby="id-error"' + (state === 'unknown' ? ' aria-invalid="true"' : '') + '>' + icon(byCode ? 'building' : 'envelope') + '</div>' +
           '<p class="field-error" id="id-error"' + (state === 'unknown' ? '' : ' hidden') + '>' + icon('exclamation') + '<span>' + (byCode ? 'No company uses that code. Check it with your fleet admin.' : 'No company signs in with that email domain. Check the address, or use a company code.') + '</span></p></div>' +
         '<button class="btn btn-brand auth-go" type="submit"><span>Next</span></button>' +
         '<button class="btn btn-link auth-alt" type="button" data-alt>' + (byCode ? 'Use your work email instead' : 'Use a company code instead') + '</button>' +
@@ -48,7 +48,7 @@ SE.views['sign-in'] = function (el, p) {
       '<p class="auth-who">' + icon('user') + '<span>' + esc(byCode ? u.username + ' · ' + D.fleet.name : email) + '</span><button type="button" class="btn btn-link" data-change>Change</button></p>' +
       '<form class="auth-form" novalidate data-step="password">' +
         '<div class="field" id="f-pw"><label for="password">Password</label>' +
-          '<div class="control"><input id="password" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" value="' + esc(D.password) + '" aria-describedby="pw-error">' +
+          '<div class="control"><input id="password" name="password" type="password" autocomplete="new-password" placeholder="Enter your password" value="" aria-describedby="pw-error">' +
             '<button class="reveal" type="button" aria-label="Show password" aria-pressed="false">' + icon('eye') + '</button></div>' +
           '<p class="field-error" id="pw-error" hidden>' + icon('exclamation') + '<span>Incorrect password. Try again.</span></p></div>' +
         '<button class="btn btn-brand auth-go" type="submit"><span>Continue</span></button>' +
